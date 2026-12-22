@@ -1,66 +1,70 @@
 # Studio LED for Ableton Live
 
-Turn a 64 × 16 Bluetooth sign into a desktop spectrum analyzer and stereo level meter. A small Windows app sends each frame to the panel while Ableton Live keeps using your existing audio interface and ASIO driver.
+Show your music on a 64 × 16 LED panel. Watch the volume of the left and right channels, or see the bass, mids and treble move with the music.
 
-![Spectrum16, Vintage Amber and Vintage Ice rendered from test tones](preview.png)
+![Three spectrum views made with test tones](preview.png)
 
-The three spectrum views above come from the renderer using synthetic tones. The physical display has 1,024 RGB LEDs.
+## Do I need Live Suite?
 
-## Which panel?
+**No.** The spectrum views need Max for Live. Meter12 uses a separate script called ActionVU.
 
-The prototype uses a **B.K.Light ACT1033** from Action with an advertised Bluetooth name starting with `LED_BLE_`. The USB cable supplies power. The computer sends the graphics over Bluetooth Low Energy.
+| Live edition | Meter12 | Spectrum16, Amber and Ice |
+| --- | --- | --- |
+| Live 12 Suite | Tested | Tested |
+| Standard with Max for Live | Untested | Untested |
+| Standard without Max for Live | Untested | Unavailable |
+| Intro or Lite | Untested | Unavailable |
 
-- [Action product page, item 3226274, Briloner LED display](https://www.action.com/nl-nl/p/3226274/briloner-led-berichtenbord/) · [French listing](https://www.action.com/fr-fr/p/3226274/panneau-pixels-led-bk-light/)
-- Check the model, resolution and BLE name on your unit. Retail listings and firmware revisions can vary. Other sizes and protocols are untested.
+We tested this project on Windows with Live 12 Suite. Other editions may work where marked **Untested**. [Ableton includes Max for Live with Suite and sells it separately for Standard.](https://help.ableton.com/hc/en-us/articles/206407124-Buying-Max-for-Live)
 
-The original setup ran on Windows with Live 12 Suite, Max for Live, an M-Audio M-Track Solo and an Intel Bluetooth adapter. The panel acknowledged about 7–8 frames per second in that setup. Your connection may differ.
+## What you need
 
-## Quick start on Windows
+- A Windows PC with Bluetooth Low Energy.
+- A B.K.Light ACT1033 panel with 64 × 16 LEDs. Look for Action item **3226274** on [Action Netherlands](https://www.action.com/nl-nl/p/3226274/briloner-led-berichtenbord/) or [Action France](https://www.action.com/fr-fr/p/3226274/panneau-pixels-led-bk-light/). Check the model before buying.
+- [Python for Windows](https://www.python.org/downloads/windows/) version 3.11 or newer. Include Tk and select **Add Python to PATH** during setup.
 
-1. Download the [project ZIP](https://github.com/koseidon76/studio-led/archive/refs/heads/main.zip) and extract it to a writable folder. Keep the files together.
-2. Install [64-bit Python](https://www.python.org/downloads/windows/) with Tk and add Python to PATH. Use Python 3.11 or newer. Check that `python --version` works.
-3. Power the sign, enable Bluetooth on the PC and disconnect the phone app. Close any standalone Meter12 process. No Windows pairing step is normally needed.
-4. In Live, drag **Studio LED Link.amxd** onto the **Main** track after the effects you want to measure. This requires Max for Live. Keep one instance per set. Save the set if you want to keep it there.
-5. Double-click **Start.cmd**. The first launch creates a local virtual environment and downloads the dependencies from PyPI. Leave the console open and start playback. Spectrum16 is the default.
-6. For the separate stereo Meter12 view, follow the ActionVU steps below. The spectrum works without ActionVU.
+USB powers the panel. Bluetooth sends the pictures. Keep your usual audio interface and driver.
 
-### Enable Meter12
+## First setup
 
-Copy the entire [ActionVU folder](ableton/ActionVU) into `User Library\Remote Scripts\` in your Ableton library. Create the Remote Scripts folder if necessary. Restart Live and select **ActionVU** under Settings → Link, Tempo & MIDI → Control Surface. Leave Input and Output set to None.
+1. [Download Studio LED](https://github.com/koseidon76/studio-led/archive/refs/heads/main.zip). Right-click the ZIP file and choose **Extract All**.
+2. Plug in the panel. Disconnect the phone app and turn on Bluetooth on your PC.
+3. Choose one or both options below.
 
-Meter12 uses Live's normalized, smoothed Main meter values. The green-to-yellow transition at 0.765 was estimated near −12 dBFS using a repeating kick on the original setup. It can miss short transients. For critical mixing decisions, check a calibrated peak meter in Live. To adjust the transition, put a number between 0 and 1 in `threshold.txt` next to studio.py and restart the app.
+### To see bass, mids and treble
 
-## Controls
+Open your Live set. Drag **Studio LED Link.amxd** from the extracted folder to the end of the **Main** track. Use one copy per set. Save the set so the device is there next time.
 
-Click a button or use the number keys with the Studio LED window focused.
+### To see left and right volume
+
+1. Open the **ableton** folder inside the download.
+2. Copy the whole **ActionVU** folder into **User Library → Remote Scripts**. Create the Remote Scripts folder if needed.
+3. Restart Live. Open **Settings → Link, Tempo & MIDI**.
+4. Under **Control Surface**, choose **ActionVU**. Leave Input and Output set to **None**.
+
+## Start the display
+
+Double-click **Start.cmd** in the extracted folder. The first run downloads the software it needs. Keep the console window open and play music in Live.
+
+Click a button or press a number while the Studio LED window is active.
 
 | Key | View | What you see |
 | --- | --- | --- |
-| 1 | Meter12 | Stereo bars with a yellow threshold and 300 ms hold |
-| 2 | Spectrum16 | 16 green, yellow and red bands |
-| 3 | Vintage Amber | 32 narrow amber bands |
-| 4 | Vintage Ice | 16 cyan bands with pale peak markers |
-| 5 | Standby | Black screen with Bluetooth still connected |
+| 1 | Meter12 | Two green volume bars. Yellow starts around −12 dBFS. |
+| 2 | Spectrum16 | 16 green, yellow and red bars |
+| 3 | Vintage Amber | 32 amber bars |
+| 4 | Vintage Ice | 16 blue bars with white peaks |
+| 5 | Standby | The screen goes dark and Bluetooth stays connected. |
 
-LED brightness scales the RGB values in software. Spectrum gain adjusts the visualization only. Neither control changes the sound. The app remembers the last view and settings in `studio.json`.
+**Meter12 is an estimate.** It can miss short peaks. Use Live’s own meter to check exact levels.
 
-## Signal path
+**LED brightness** changes the light. **Spectrum gain** changes the height of the bars. Neither changes the sound.
 
-Studio LED Link passes both audio channels directly through and sends 4,096 samples per channel about every 50 ms to UDP port 41365 on 127.0.0.1. The tap is at the device position, before the Main fader. Python applies a Hann window, computes a real FFT for each channel and averages the power spectra. Opposite-phase stereo signals therefore remain visible. Bands are spaced logarithmically from 25 Hz to 19.6 kHz. At 48 kHz the bin spacing is about 11.7 Hz, so neighboring low bands can share bins. Peak markers hold for half a second and then fall.
+## Need help?
 
-ActionVU sends only two meter values on local UDP port 41364. The app streams PNG frames over BLE and keeps one connection when switching views. Audio stays on the PC. The local UDP streams are unencrypted and intended for a trusted workstation. The app does not save audio.
+- **No connection?** Close the phone app and any other copy of Meter12 or Studio LED. Unplug the panel and plug it back in.
+- **No spectrum?** Check that Studio LED Link is on Main in the current set. Press 2 in Studio LED.
+- **No volume bars?** Select ActionVU in Live and press 1 in Studio LED.
+- **More than one panel nearby?** Turn off the other panels or [choose a panel by address](TECHNICAL.md).
 
-## Troubleshooting
-
-- **No panel** — close other controllers, disconnect Android and power-cycle the sign. Check that the adapter supports BLE. The desktop preview works without a panel.
-- **Several panels nearby** — after first launch, run `.venv\Scripts\python.exe studio.py --scan` from the project directory in Command Prompt. Use `set STUDIO_LED_ADDRESS=YOUR_PANEL_ADDRESS` and run `Start.cmd` in the same window. With one matching panel the app connects automatically.
-- **Blank spectrum** — check the device is enabled on Main, audio is playing and you selected keys 2–4. A new Live set needs its own instance of the device.
-- **Blank Meter12** — check ActionVU is selected and restart Live after installation. The script depends on Live's internal control surface framework and may need updates with future versions.
-- **Blue indicator after exit** — some firmware stays in transfer mode. Power-cycle the panel.
-- **Reporting a bug** — include the panel model, Live version and symptom. Remove Bluetooth addresses and local file paths from any log excerpts.
-
-## Development and credits
-
-Run `.venv\Scripts\python.exe -m unittest -v` for offline FFT, packet, standby and hold tests. Run `python build_device.py` from the project root to regenerate the included Max for Live device. The device source is in [build_device.py](build_device.py).
-
-Thanks to [WowkDigital's ACT1033_LED protocol notes](https://github.com/WowkDigital/ACT1033_LED/blob/647399e98f747b4888d54ee2879634de99049818/docs/PROTOCOL.md) and [Pupariaa's BK-Light project](https://github.com/Pupariaa/Bk-Light-AppBypass) for documenting this family of displays. This is an independent community project with no manufacturer endorsement.
+[Technical details, tests and credits](TECHNICAL.md) · [Report a problem](https://github.com/koseidon76/studio-led/issues)
