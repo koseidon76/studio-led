@@ -68,3 +68,9 @@ Click a button or press a number while the Studio LED window is active.
 - **More than one panel nearby?** Turn off the other panels or [choose a panel by address](TECHNICAL.md).
 
 [Technical details, tests and credits](TECHNICAL.md) · [Report a problem](https://github.com/koseidon76/studio-led/issues)
+
+## Can I change or share Studio LED?
+
+Yes. You can use it, change it and share it for free. Keep the [license](LICENSE) and copyright notice, mark your changes and share modified versions under the same terms.
+
+**You cannot sell Studio LED or a modified version**, including in a paid bundle or subscription. You can still use it for paid studio work and sell your music.
