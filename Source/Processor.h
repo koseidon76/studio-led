@@ -11,6 +11,16 @@
 
 namespace led
 {
+inline juce::File settingsFolder()
+{
+    const auto f = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
+   #if JUCE_MAC
+    return f.getChildFile ("Application Support/Studio LED");
+   #else
+    return f.getChildFile ("Studio LED");
+   #endif
+}
+
 class Processor : public juce::AudioProcessor, private juce::Thread
 {
 public:

@@ -1,0 +1,30 @@
+# Builds the Mac beta on a GitHub Mac. The ZIP is kept with the run, nothing is released.
+name: Mac beta
+on:
+  workflow_dispatch:
+  push:
+    branches: [mac]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for Apple and Intel Macs
+        run: |
+          cmake -S . -B build -G Xcode -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+          cmake --build build --config Release -- -quiet
+      - name: Test
+        run: build/StudioLEDTests_artefacts/Release/StudioLEDTests
+      - name: Sign without an Apple account and pack
+        run: |
+          mkdir out
+          cp -R "build/StudioLED_artefacts/Release/VST3/Studio LED.vst3" "build/StudioLEDApp_artefacts/Release/Studio LED.app" build/StudioLEDMcp_artefacts/Release/StudioLEDMcp out/
+          for f in "Studio LED.vst3" "Studio LED.app" StudioLEDMcp; do codesign --force --deep --sign - "out/$f"; codesign --verify --strict "out/$f"; done
+          lipo -info "out/Studio LED.app/Contents/MacOS/Studio LED"
+          ditto -c -k out Studio-LED-Mac-beta.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Studio-LED-Mac-beta
+          path: Studio-LED-Mac-beta.zip

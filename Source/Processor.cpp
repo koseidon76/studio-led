@@ -42,7 +42,7 @@ static juce::File ownFolder()
 {
     const auto test = juce::SystemStats::getEnvironmentVariable ("STUDIO_LED_STATE", {});   // see App.cpp
     return test.isNotEmpty() ? juce::File (test).getParentDirectory()
-                             : juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Studio LED");
+                             : settingsFolder();
 }
 
 Processor::Processor (bool isApp)

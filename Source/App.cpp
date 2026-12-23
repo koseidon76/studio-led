@@ -50,7 +50,7 @@ private:
     static juce::File file()
     {
         if (testState().isNotEmpty()) return juce::File (testState());
-        return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Studio LED/app.state");
+        return led::settingsFolder().getChildFile ("app.state");
     }
     std::unique_ptr<led::Processor> processor;
     std::unique_ptr<Window> window;

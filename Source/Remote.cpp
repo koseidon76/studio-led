@@ -197,7 +197,7 @@ juce::var Processor::remote (const juce::var& request)
         values->setProperty ("brightness", "5 to " + juce::String (most) + ", the user's own limit");
         values->setProperty ("countdown", "minutes like 25, or a time like 21:30");
         values->setProperty ("city", "for the Weather view, only when the user names one");
-        return good (object ({ { "running_in", app ? "Windows app" : "DAW" }, { "panel", panel.status() == PanelStatus::connected ? "connected" : "not connected" }, { "hears_music", hearsAudio() },
+        return good (object ({ { "running_in", app ? (JUCE_MAC ? "Mac app" : "Windows app") : "DAW" }, { "panel", panel.status() == PanelStatus::connected ? "connected" : "not connected" }, { "hears_music", hearsAudio() },
                                { "brightness", juce::jmin (most, (int) aiBright) }, { "now", now }, { "possible_values", juce::var (values) } }));
     }
     if (cmd == "see_panel")

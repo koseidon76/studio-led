@@ -1,5 +1,7 @@
-#include <windows.h>
-#include <objbase.h>
+#ifdef _WIN32
+ #include <windows.h>
+ #include <objbase.h>
+#endif
 #include "Learn.h"
 #include <algorithm>
 #include <cmath>
@@ -105,7 +107,9 @@ void FileLearner::start (const juce::Array<juce::File>& f)
 
 void FileLearner::run()
 {
+   #if JUCE_WINDOWS
     const auto com = CoInitializeEx (nullptr, COINIT_MULTITHREADED);        // Windows decodes MP3 and M4A
+   #endif
     for (auto& f : files)
     {
         if (threadShouldExit()) break;
@@ -116,7 +120,9 @@ void FileLearner::run()
         }
         ++finished;
     }
+   #if JUCE_WINDOWS
     if (SUCCEEDED (com)) CoUninitialize();
+   #endif
 }
 
 //==============================================================================

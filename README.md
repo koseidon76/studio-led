@@ -118,7 +118,8 @@ Studio LED limits the total light, dims a picture that has not changed for ten m
 
 ## What you need
 
-- 64-bit Windows 10 or 11 with Bluetooth Low Energy. **Mac version: coming soon.**
+- 64-bit Windows 10 or 11 with Bluetooth Low Energy. 
+- Or a Mac with macOS 11 or later, Apple or Intel: see [Mac beta](#mac-beta).
 - For the panel: a B.K.Light ACT1033 with 64 × 16 LEDs, sold as Action item **3226274** ([Netherlands](https://www.action.com/nl-nl/p/3226274/briloner-led-berichtenbord/), [France](https://www.action.com/fr-fr/p/3226274/panneau-pixels-led-bk-light/)). Check the model before buying.
 - For the plugin: a DAW that loads VST3.
 
@@ -129,6 +130,26 @@ Studio LED limits the total light, dims a picture that has not changed for ten m
 3. Keep **Studio LED.exe** wherever you like. It needs no installation.
 
 Windows may warn you the first time, because the files are not signed.
+
+## Mac beta
+
+The Mac version is new and **has not been tried with a real panel yet**. If you have a Mac and the panel, please [tell us how it goes](https://github.com/koseidon76/studio-led/issues), also when it works.
+
+1. Download the Mac ZIP from [Releases](https://github.com/koseidon76/studio-led/releases) and open it.
+2. Copy **Studio LED.vst3** to `~/Library/Audio/Plug-Ins/VST3` and **Studio LED.app** to Applications.
+3. The files are not signed with an Apple account, so macOS blocks them. If you trust them, open Terminal and run:
+
+```sh
+xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Studio LED.vst3" /Applications/"Studio LED.app"
+```
+
+4. Allow Bluetooth when macOS asks.
+
+What is different from Windows:
+
+- The app does not hear Spotify or other programs yet. For the music views, use the plugin in your DAW. Clock, weather, text and signs work in the app.
+- **No Bluetooth in this DAW** means that the DAW does not declare Bluetooth to macOS, so a plugin cannot use it there. Please report which DAW it is.
+- The AI bridge is called **StudioLEDMcp**, without `.exe`.
 
 ## Use
 
@@ -159,7 +180,9 @@ English, Italian, Spanish, French and German, under **Language** in the settings
 
 ## Build it yourself
 
-Install Visual Studio Build Tools with the C++ workload, then run `build.bat`. It downloads JUCE, builds the plugin and the app, and runs the tests.
+**Windows:** install Visual Studio Build Tools with the C++ workload, then run `build.bat`. It downloads JUCE, builds the plugin and the app, and runs the tests.
+
+**Mac:** install Xcode and CMake, then follow the commands in `.github/workflows/mac.yml`.
 
 - `Source/Core.cpp`: analysis, genre targets and meters
 - `Source/Beat.cpp`: finds the kick and the tempo

@@ -45,13 +45,6 @@ static auto await (Op op, int timeoutMs, Stop stop)
 PanelLink::PanelLink() : juce::Thread ("Studio LED panel") {}
 PanelLink::~PanelLink() { signalThreadShouldExit(); notify(); stopThread (6000); }
 
-void PanelLink::setEnabled (bool e) { enabled = e; notify(); }
-void PanelLink::setFrame (const Frame& f) { const juce::ScopedLock l (lock); frame = f; }
-Frame PanelLink::current() const { const juce::ScopedLock l (lock); return frame; }
-std::vector<PanelLink::Device> PanelLink::devices() const { const juce::ScopedLock l (lock); return found; }
-juce::String PanelLink::lastError() const { const juce::ScopedLock l (lock); return error; }
-void PanelLink::setError (const juce::String& e) { const juce::ScopedLock l (lock); error = e; }
-
 void PanelLink::run()
 {
     winrt::init_apartment (winrt::apartment_type::multi_threaded);
