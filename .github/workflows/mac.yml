@@ -8,10 +8,15 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: ${{ matrix.mac }}
     strategy:
-      matrix:
-        target: [StudioLED_VST3, StudioLEDApp, StudioLEDMcp, StudioLEDTests]
+      fail-fast: false
+      matrix:                                              # different Macs: shorter queues
+        include:
+          - { target: StudioLED_VST3, mac: macos-26 }
+          - { target: StudioLEDApp, mac: macos-15 }
+          - { target: StudioLEDMcp, mac: macos-15-intel }
+          - { target: StudioLEDTests, mac: macos-15 }
     steps:
       - uses: actions/checkout@v4
       - name: Build for Apple and Intel Macs
@@ -40,7 +45,7 @@ jobs:
           path: ${{ matrix.target }}.tar
   pack:
     needs: build
-    runs-on: macos-14
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
