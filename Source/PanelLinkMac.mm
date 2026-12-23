@@ -66,7 +66,8 @@ static std::uint64_t shortId (NSUUID* u)
       advertisementData: (NSDictionary<NSString*, id>*) data RSSI: (NSNumber*) rssi
 {
     juce::ignoreUnused (c, rssi);
-    NSString* label = data[CBAdvertisementDataLocalNameKey] ?: p.name;
+    NSString* label = data[CBAdvertisementDataLocalNameKey];
+    if (label == nil) label = p.name;
     if (label == nil || ! [label.uppercaseString hasPrefix: @"LED_BLE_"]) return;
     const auto id = shortId (p.identifier);
     const std::lock_guard<std::mutex> l (m);

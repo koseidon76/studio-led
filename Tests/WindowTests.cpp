@@ -1,6 +1,17 @@
 // Opens the real window in every language, without showing it, and looks for texts that do not fit.
 #include "../Source/Editor.h"
 #include <set>
+#include <cstdlib>
+#include <iostream>
+
+void setVariable (const char* name, const char* value)
+{
+   #if JUCE_WINDOWS
+    _putenv_s (name, value);
+   #else
+    setenv (name, value, 1);
+   #endif
+}
 
 using namespace led;
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
@@ -10,7 +21,7 @@ static float widthOf (const juce::Font& f, const juce::String& t) { return juce:
 int windowTests (const juce::File& folder)
 {
     folder.createDirectory();
-    _putenv_s ("STUDIO_LED_STATE", folder.getChildFile ("test.state").getFullPathName().toRawUTF8());   // never the user's settings
+    setVariable ("STUDIO_LED_STATE", folder.getChildFile ("test.state").getFullPathName().toRawUTF8());   // never the user's settings
     int bad = 0;
     std::set<juce::String> said;
     auto complain = [&] (const juce::String& t) { if (said.insert (t).second) { ++bad; std::cout << "FAIL " << t << std::endl; } };

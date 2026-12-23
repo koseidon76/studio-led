@@ -1,13 +1,15 @@
 // What an AI can and cannot do, and what the engine does with it.
 #include "../Source/Processor.h"
 #include <iostream>
+
+void setVariable (const char* name, const char* value);     // in WindowTests.cpp
 using namespace led;
 
 int remoteTests (const juce::File& folder)
 {
     folder.createDirectory();
     for (auto* n : { "presets.json", "targets.json", "Studio LED.settings" }) folder.getChildFile (n).deleteFile();
-    _putenv_s ("STUDIO_LED_STATE", folder.getChildFile ("test.state").getFullPathName().toRawUTF8());
+    setVariable ("STUDIO_LED_STATE", folder.getChildFile ("test.state").getFullPathName().toRawUTF8());
     int bad = 0;
     auto check = [&] (bool ok, const char* what) { std::cout << (ok ? "ok    " : "FAIL  ") << what << std::endl; if (! ok) ++bad; };
     const auto one = std::make_unique<Processor> (true), two = std::make_unique<Processor> (false);   // too large for the stack

@@ -26,6 +26,7 @@ jobs:
           mkdir -p r
           "$T"
           "$T" --remote r
+          mkdir -p w; "$T" --window w || echo "::warning::some texts do not fit with the Mac fonts"
       - name: Keep the result
         if: matrix.target != 'StudioLEDTests'
         run: |
