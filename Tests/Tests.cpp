@@ -679,6 +679,36 @@ static void demo (const juce::File& file)
     }
 }
 
+// The same for the AI views: one question from start to end, ten pictures per second. Status, chat, cache and usage in turn.
+static void demoAi (const juce::File& file)
+{
+    file.deleteFile();
+    juce::FileOutputStream out (file);
+    for (int i = 0; i < 170; ++i)
+    {
+        const double t = i / 10.0;
+        AiShow s;
+        s.name = "CLAUDE";
+        auto now = [&] (AiShow::State state, double since, int tasks = 0) { s.state = state; s.age = t - since; s.tasks = tasks; };
+        if (t < 4)         now (AiShow::working, -221);
+        else if (t < 6.5)  now (AiShow::waiting, 4);
+        else if (t < 9)    now (AiShow::working, -221);
+        else if (t < 11.5) now (AiShow::pending, 9, 2);
+        else if (t < 14)   now (AiShow::pending, 9, 1);
+        else               now (AiShow::done, 14);
+        s.chat = 62 + (int) (t * 0.7);
+        s.cacheLeft = 3300 - t;
+        s.fiveHours = { 41 + (int) (t / 6), false, "21:30" };
+        s.sevenDays = { 23, false, "09:00" };
+        for (int v = 0; v < 4; ++v)
+        {
+            Frame f;
+            if (v == 0) drawAiStatus (f, 0, W, s, t); else if (v == 1) drawAiChat (f, 0, W, s); else if (v == 2) drawAiCache (f, 0, W, s, t); else drawAiUsage (f, 0, W, s);
+            out.write (f.px.data(), sizeof (f.px));
+        }
+    }
+}
+
 // Needs a real panel: draws a moving bar for a few seconds.
 static void panel (int seconds)
 {
@@ -720,6 +750,7 @@ int main (int argc, char** argv)
         return w.known ? 0 : 1;
     }
     if (mode == "--demo" && argc > 2) { demo (file()); return 0; }
+    if (mode == "--demo-ai" && argc > 2) { demoAi (file()); return 0; }
     if (mode == "--beat" && argc > 2)                      // follows a real track, one line every ten seconds
     {
         juce::AudioFormatManager m;

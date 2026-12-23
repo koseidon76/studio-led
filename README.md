@@ -1,12 +1,39 @@
 # Studio LED
 
-**See your mix on a 64 × 16 LED panel.** Balance, stereo, loudness, spectrum and a dancing crowd, from your DAW or from anything playing on your PC.
+**See your AI and your mix on a 64 × 16 LED panel.** A free **VST3 plugin** and **Windows app**, with a [Mac beta](#mac-beta).
+
+**In 5 languages:** English, Italiano, Español, Français, Deutsch.
+
+[**Download**](https://github.com/koseidon76/studio-led/releases) · [**Guide**](#guide) · [**☕ Buy me a coffee**](https://buymeacoffee.com/johnconsalvo)
+
+## New: see what your AI is doing
+
+![Claude working, waiting for you, with tasks in the background, and done](ai.gif)
+
+Look up from the screen and know if **Claude Code** is working, needs you, or has finished, how full the chat is and how much of your plan is left. **Codex** is supported too, new and little tried.
+
+1. [Download](https://github.com/koseidon76/studio-led/releases) Studio LED and keep **StudioLEDMcp** in a folder that stays where it is.
+2. In the settings of Studio LED, press **Connect** under *Claude Code*.
+3. Choose **AI Status** in the list of views and send Claude a message.
+
+No tokens are used, and your questions and answers are never sent. [Full guide to the AI views](#see-what-your-ai-is-doing)
+
+## See your mix
+
+Balance, stereo, loudness, spectrum and a dancing crowd, from your DAW or from anything playing on your PC.
 
 ![The views in motion](preview.gif)
 
-Studio LED comes as a **VST3 plugin** and as a **Windows app**. Both talk to the panel over Bluetooth by themselves. No Python, no Max for Live, no extra scripts. Without a panel you can still use the LED display on screen.
+The plugin and the app talk to the panel over Bluetooth by themselves. No Python, no Max for Live, no extra scripts. Without a panel you can still use the LED display on screen.
 
 **Free. The source code is here: you can change it and share it. You cannot sell it.** See [License](#license).
+
+## Guide
+
+- **Start:** [What you need](#what-you-need) · [Install](#install) · [Mac beta](#mac-beta) · [Languages](#languages)
+- **Views:** [All the views](#views) · [Balance](#reading-balance) · [Levels and LUFS](#reading-levels-and-lufs) · [Stereo](#reading-stereo) · [Correlator](#reading-the-correlator) · [VU Meter](#reading-the-vu-meter)
+- **More:** [Learn your own target](#learn-your-own-target) · [Presets](#presets) · [Care for the LEDs](#care-for-the-leds)
+- **AI:** [See what your AI is doing](#see-what-your-ai-is-doing) · [Let an AI control the panel](#use-it-with-an-ai)
 
 ## Views
 
