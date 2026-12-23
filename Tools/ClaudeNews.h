@@ -44,6 +44,27 @@ inline void readChat (const juce::File& file, juce::DynamicObject& out)
     }
 }
 
+// Where Claude Code will sum up the chat, which is what "full" means: often long before the limit of the model.
+// The rule: code.claude.com/docs/en/model-config, "Context window and auto-compaction".
+inline double chatWindow (double most, const juce::String& model, const var& settings, const juce::String& variable)
+{
+    auto size = [] (const var& v)                          // 200000, "500k", "1M", "200"; 0 = auto
+    {
+        const auto s = v.toString().trim().toLowerCase();
+        const double n = s.getDoubleValue();
+        return n <= 0 ? 0.0 : s.endsWithChar ('m') ? n * 1e6 : s.endsWithChar ('k') || n <= 1000 ? n * 1000 : n;
+    };
+    if (most <= 0) return 0;
+    if (settings.hasProperty ("autoCompactEnabled") && ! (bool) settings["autoCompactEnabled"]) return most;
+    const auto name = model.upToFirstOccurrenceOf ("[", false, false);
+    const auto own = settings["modelSettings"][juce::Identifier (name.isEmpty() ? juce::String ("none") : name)]["autoCompactWindow"];
+    double w = variable.getDoubleValue();
+    if (w <= 0) w = size (own);
+    if (w <= 0 && own.isVoid()) w = size (settings["autoCompactWindow"]);
+    if (w <= 0) w = most >= 1e6 && ! name.contains ("-4-6") ? 400000 : most;
+    return juce::jmin (w, most);
+}
+
 inline var basics (const var& in)
 {
     auto* o = new juce::DynamicObject();
@@ -53,7 +74,10 @@ inline var basics (const var& in)
     o->setProperty ("at", (double) juce::Time::currentTimeMillis() / 1000);
     const auto folder = in["cwd"].toString().replaceCharacter ('\\', '/').trimCharactersAtEnd ("/").fromLastOccurrenceOf ("/", false, false);
     o->setProperty ("project", folder);
-    if (const double w = in["context_window"]["context_window_size"]; w > 0) o->setProperty ("window", w);
+    const auto model = in["model"].isObject() ? in["model"]["id"].toString() : in["model"].toString();
+    const auto settings = juce::JSON::parse (juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile (".claude/settings.json"));
+    if (const double w = chatWindow (in["context_window"]["context_window_size"], model, settings,
+                                     juce::SystemStats::getEnvironmentVariable ("CLAUDE_CODE_AUTO_COMPACT_WINDOW", {})); w > 0) o->setProperty ("window", w);
     return o;
 }
 
@@ -96,13 +120,48 @@ inline var fromStatus (const var& in)
         x->setProperty ("resets", l["resets_at"]);
         o->setProperty (to, juce::var (x));
     }
-    if (const double t = in["context_window"]["total_input_tokens"]; t > 0) o->setProperty ("tokens", t);
+    if (const double t = in["context_window"]["total_input_tokens"]; t > 0)
+    {
+        o->setProperty ("tokens", t);
+        if (const double percent = in["context_window"]["used_percentage"]; percent > 0) o->setProperty ("window", t * 100 / percent);
+    }
     if (const double until = in["prompt_cache"]["expires_at"]; until > 0)
     {
         o->setProperty ("cache_until", until);
         o->setProperty ("cache_total", in["prompt_cache"]["ttl"].toString() == "5m" ? 300 : 3600);
     }
     return v;
+}
+
+// The answer of Claude Code to /usage: "Current session: 22% used · ... · resets Dec 23, 10:20pm (Europe/Rome)"
+inline bool readUsage (const juce::String& answer, juce::Time now, juce::DynamicObject& out)
+{
+    juce::StringArray lines;
+    lines.addLines (answer);
+    bool any = false;
+    for (auto [start, key] : { std::pair { "Current session:", "five_hours" }, std::pair { "Current week (all models):", "seven_days" } })
+        for (auto& l : lines)
+        {
+            if (! l.trim().startsWithIgnoreCase (start) || ! l.contains ("% used")) continue;
+            const auto number = l.fromFirstOccurrenceOf (":", false, false).upToFirstOccurrenceOf ("%", false, false).trim();
+            if (number.isEmpty() || ! number.containsOnly ("0123456789.")) continue;
+            auto* x = new juce::DynamicObject();
+            x->setProperty ("percent", number.getDoubleValue());
+            const auto when = l.fromFirstOccurrenceOf ("resets ", false, true).upToFirstOccurrenceOf ("(", false, false).trim();
+            const auto clock = when.fromLastOccurrenceOf (" ", false, false).toLowerCase();
+            const int month = juce::StringArray { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }.indexOf (when.substring (0, 3));
+            const int day = when.substring (4).getIntValue(), hour = clock.getIntValue();
+            if (month >= 0 && day > 0 && hour >= 1 && hour <= 12 && (clock.endsWith ("am") || clock.endsWith ("pm")))
+            {
+                const int h = hour % 12 + (clock.endsWith ("pm") ? 12 : 0), m = clock.fromFirstOccurrenceOf (":", false, false).getIntValue();
+                const int year = now.getYear() + (month < now.getMonth() - 6 ? 1 : 0);
+                x->setProperty ("resets", (double) juce::Time (year, month, day, h, m).toMilliseconds() / 1000);
+            }
+            out.setProperty (key, juce::var (x));
+            any = true;
+            break;
+        }
+    return any;
 }
 
 inline juce::String statusText (const var& in)             // what the terminal shows

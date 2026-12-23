@@ -4,6 +4,7 @@
 #include "../Source/LastNews.h"
 #include "ClaudeNews.h"
 #include <iostream>
+#include <atomic>
 #include <string>
 #include <thread>
 #include <vector>
@@ -138,20 +139,56 @@ var callTool (const juce::String& name, const var& args)
     return text ("unknown tool " + name, true);
 }
 // To every open Studio LED at the same time: a closed port may take a moment to say no.
-void tellAll (const var& message)
+bool tellAll (const var& message)                         // true = somebody listens
 {
+    std::atomic<bool> heard { false };
     std::vector<std::thread> all;
     const auto line = juce::JSON::toString (message, true) + "\n";
     for (int p = firstPort; p < firstPort + ports; ++p)
-        all.emplace_back ([p, line]
+        all.emplace_back ([p, line, &heard]
         {
             juce::StreamingSocket s;
             if (! s.connect ("127.0.0.1", p, 300)) return;
             if (s.write (line.toRawUTF8(), (int) line.getNumBytesAsUTF8()) < 0) return;
             char c[256];
-            if (s.waitUntilReady (true, 1500) == 1) s.read (c, sizeof (c), false);
+            if (s.waitUntilReady (true, 1500) == 1 && s.read (c, sizeof (c), false) > 0) heard = true;
         });
     for (auto& x : all) x.join();
+    return heard;
+}
+
+// The desktop app of Claude has no status line, so the limits of the plan are asked to Claude Code itself, with its own
+// command /usage. It costs no tokens. At most every five minutes, and only while a Studio LED is open.
+void askLimits (const juce::String& session)
+{
+    const auto file = led::lastNews::limitsFile (led::lastNews::folder());
+    auto old = led::lastNews::read (file);
+    const double now = (double) juce::Time::currentTimeMillis() / 1000;
+    if (old.isObject() && ((bool) old["never"] || now - (double) old["at"] < 300 || now - (double) old["asked"] < 300)) return;
+    if (! old.isObject()) old = obj ({});
+    old.getDynamicObject()->setProperty ("asked", now);
+    if (! file.getParentDirectory().isDirectory() || ! file.replaceWithText (juce::JSON::toString (old, true))) return;
+
+    juce::String program = juce::SystemStats::getEnvironmentVariable ("CLAUDE_CODE_EXECPATH", {});
+    if (! juce::File::isAbsolutePath (program) || ! juce::File (program).existsAsFile()) program = "claude";
+    juce::File::getSpecialLocation (juce::File::tempDirectory).setAsCurrentWorkingDirectory();      // no project, no project settings
+    juce::ChildProcess claude;
+    if (! claude.start (juce::StringArray { program, "-p", "/usage", "--output-format", "json", "--no-session-persistence",
+                                            "--strict-mcp-config", "--settings", "{\"disableAllHooks\":true}" }, juce::ChildProcess::wantStdOut)) return;
+    std::thread guard ([&claude] { if (! claude.waitForProcessToFinish (30000)) claude.kill(); });
+    const auto text = claude.readAllProcessOutput();
+    guard.join();
+    const auto answer = juce::JSON::parse (text);
+    if ((int) answer["num_turns"] > 0)                     // a version that does not know the command and asked the AI: never again
+    {
+        old.getDynamicObject()->setProperty ("never", true);
+        file.replaceWithText (juce::JSON::toString (old, true));
+        return;
+    }
+    auto message = obj ({ { "cmd", "ai_state" }, { "session", session }, { "at", (double) juce::Time::currentTimeMillis() / 1000 } });
+    if (! news::readUsage (answer["result"].toString(), juce::Time::getCurrentTime(), *message.getDynamicObject())) return;
+    led::lastNews::keep (led::lastNews::folder(), message);
+    tellAll (message);
 }
 
 // Claude Code calls this when something happens. It must never disturb: no output, always success.
@@ -166,7 +203,7 @@ int hook()
     if (state == "done") { tellAll (message); juce::Thread::sleep (600); }     // the last answer reaches the file a moment later
     if (state != "off" && in["hook_event_name"].toString() != "PostCompact" && in["agent_id"].toString().isEmpty()) news::readChat (chat, *message.getDynamicObject());
     led::lastNews::keep (led::lastNews::folder(), message);
-    tellAll (message);
+    if (tellAll (message) && state != "off" && in["agent_id"].toString().isEmpty()) askLimits (in["session_id"].toString());
     return 0;
 }
 

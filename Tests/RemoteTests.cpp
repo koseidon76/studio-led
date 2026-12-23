@@ -78,6 +78,17 @@ int remoteTests (const juce::File& folder)
     check (hook (R"({"session_id":"s","hook_event_name":"StopFailure","error":"rate_limit"})")["state"].toString() == "limit"
            && hook (R"({"session_id":"s","hook_event_name":"StopFailure","error":"server_error"})")["state"].toString() == "error"
            && hook (R"({"session_id":"s","hook_event_name":"SessionStart"})").isVoid(), "Limit, error, and what does not matter");
+    auto window = [] (double most, const char* model, const char* settings, const char* variable) { return (int) news::chatWindow (most, model, juce::JSON::parse (juce::String (settings)), variable); };
+    check (window (1e6, "claude-opus-5-6", "{}", "") == 400000 && window (200000, "x", "{}", "") == 200000 && window (1e6, "claude-opus-4-6[1m]", "{}", "") == 1000000
+           && window (1e6, "", R"({"autoCompactWindow":300000})", "") == 300000 && window (1e6, "claude-opus-5-6", R"({"autoCompactWindow":300000,"modelSettings":{"claude-opus-5-6":{"autoCompactWindow":"1M"}}})", "") == 1000000
+           && window (1e6, "x", "{}", "250000") == 250000 && window (1e6, "x", R"({"autoCompactEnabled":false})", "") == 1000000, "How long a chat can get");
+    juce::var plan (new juce::DynamicObject());
+    const juce::Time december (2026, 11, 30, 21, 0);
+    const bool understood = news::readUsage (juce::String::fromUTF8 ("Hello\n\nCurrent session: 22% used \xc2\xb7 3h 40m of 5h \xc2\xb7 resets Dec 30, 10:20pm (Europe/Rome)\nCurrent week (all models): 60% used \xc2\xb7 day 6 of 7 \xc2\xb7 resets Jan 2, 12am (Europe/Rome)\n"), december, *plan.getDynamicObject());
+    check (understood && (int) plan["five_hours"]["percent"] == 22 && (int) plan["seven_days"]["percent"] == 60
+           && std::abs ((double) plan["five_hours"]["resets"] - (double) juce::Time (2026, 11, 30, 22, 20).toMilliseconds() / 1000) < 1
+           && std::abs ((double) plan["seven_days"]["resets"] - (double) juce::Time (2027, 0, 2, 0, 0).toMilliseconds() / 1000) < 1, "The limits from /usage");
+    check (! news::readUsage ("Current session: lots% used\nUnknown command: /usage", december, *plan.getDynamicObject()), "Other words are no limits");
     const auto talk = folder.getChildFile ("talk.jsonl");
     talk.replaceWithText (R"({"type":"assistant","timestamp":"2026-12-23T19:00:00.000Z","message":{"usage":{"input_tokens":4,"cache_creation_input_tokens":96,"cache_read_input_tokens":900,"cache_creation":{"ephemeral_1h_input_tokens":96,"ephemeral_5m_input_tokens":0}}}}
 {"type":"assistant","timestamp":"2026-12-23T19:10:00.000Z","message":{"usage":{"input_tokens":4,"cache_creation_input_tokens":0,"cache_read_input_tokens":1996,"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0}}}}

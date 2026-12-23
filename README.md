@@ -117,9 +117,9 @@ The connection works only inside your PC. To close it, turn off **AI control** i
 Four views, under **AI** in the list. Each also works in half of the panel, next to the music:
 
 - **AI Status:** how long it has been working, **YOUR TURN** when it waits for you, **DONE**, **ERROR**, or **LIMIT** with the time it starts again.
-- **AI Chat:** a speech bubble that fills up like the chat. Yellow from 70%, red from 90%.
+- **AI Chat:** a speech bubble that fills up like the chat. 100% is where Claude Code sums it up to make room. Yellow from 70%, red from 90%.
 - **AI Cache:** an hourglass with the minutes left before the prompt cache expires. An estimate, counted from the last answer.
-- **AI Usage:** the 5 hour and 7 day limits of your plan. Claude Code gives them only in the **terminal**: with its desktop app this view stays empty.
+- **AI Usage:** the 5 hour and 7 day limits of your plan. In the terminal they come from the status line. In the desktop app Studio LED asks Claude Code with its own `/usage` command, at most every 5 minutes and only while you use it. This costs no tokens.
 
 It works with **Claude Code**, in the terminal and in the desktop app. Keep **StudioLEDMcp** in a folder that stays where it is, then press **Connect** under *Claude Code* in the settings. Studio LED adds its lines to `~/.claude/settings.json`, keeps a copy of the file as it was and leaves your own hooks alone. **Disconnect** takes them out again.
 
