@@ -112,6 +112,21 @@ It controls the panel only, never your sound. It cannot delete anything and cann
 
 The connection works only inside your PC. To close it, turn off **AI control** in the settings.
 
+## See what your AI is doing
+
+Four views, under **AI** in the list. Each also works in half of the panel, next to the music:
+
+- **AI Status:** how long it has been working, **YOUR TURN** when it waits for you, **DONE**, **ERROR**, or **LIMIT** with the time it starts again.
+- **AI Chat:** a speech bubble that fills up like the chat. Yellow from 70%, red from 90%.
+- **AI Cache:** an hourglass with the minutes left before the prompt cache expires. An estimate, counted from the last answer.
+- **AI Usage:** the 5 hour and 7 day limits of your plan. Claude Code gives them only in the **terminal**: with its desktop app this view stays empty.
+
+It works with **Claude Code**, in the terminal and in the desktop app. Keep **StudioLEDMcp** in a folder that stays where it is, then press **Connect** under *Claude Code* in the settings. Studio LED adds its lines to `~/.claude/settings.json`, keeps a copy of the file as it was and leaves your own hooks alone. **Disconnect** takes them out again.
+
+Turn on **AI alerts** to see YOUR TURN, DONE and CHAT FULL over any other view. They never cover a recording.
+
+Only the state, the name of the folder and a few numbers reach Studio LED, and they never leave your computer. Your questions and the answers are not sent, and no tokens are used.
+
 ## Care for the LEDs
 
 Studio LED limits the total light, dims a picture that has not changed for ten minutes and turns the music views off after half an hour of silence. They come back with the sound. The whole panel never flashes more than three times a second. An AI cannot go above your brightness.
@@ -194,6 +209,7 @@ English, Italian, Spanish, French and German, under **Language** in the settings
 - `Source/Weather.cpp`: forecasts
 - `Source/Presets.cpp`: presets and animations
 - `Source/Remote.cpp`, `Source/AiLink.cpp`, `Tools/McpBridge.cpp`: control by an AI
+- `Source/AiState.cpp`, `Source/AiViews.cpp`, `Source/ClaudeSetup.cpp`, `Tools/ClaudeNews.h`: what your AI is doing
 - `Source/Guard.cpp`: care for the LEDs
 - `Source/Language.cpp`, `Languages`: translations
 - `Source/PanelLink.cpp`: Bluetooth
