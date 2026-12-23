@@ -1,76 +1,198 @@
-# Studio LED for Ableton Live
+# Studio LED
 
-Show your music on a 64 × 16 LED panel. Watch the volume of the left and right channels, or see the bass, mids and treble move with the music.
+**See your mix on a 64 × 16 LED panel.** Balance, stereo, loudness, spectrum and a dancing crowd, from your DAW or from anything playing on your PC.
 
-![Three spectrum views made with test tones](preview.png)
+![The views in motion](preview.gif)
 
-## Do I need Live Suite?
+Studio LED comes as a **VST3 plugin** and as a **Windows app**. Both talk to the panel over Bluetooth by themselves. No Python, no Max for Live, no extra scripts. Without a panel you can still use the LED display on screen.
 
-**No.** The spectrum views need Max for Live. Meter12 uses a separate script called ActionVU.
+**Free. The source code is here: you can change it and share it. You cannot sell it.** See [License](#license).
 
-| Live edition | Meter12 | Spectrum16, Amber and Ice |
-| --- | --- | --- |
-| Live 12 Suite | Tested | Tested |
-| Standard with Max for Live | Untested | Untested |
-| Standard without Max for Live | Untested | Unavailable |
-| Intro or Lite | Untested | Unavailable |
+## Views
 
-We tested this project on Windows with Live 12 Suite. Other editions may work where marked **Untested**. [Ableton includes Max for Live with Suite and sells it separately for Standard.](https://help.ableton.com/hc/en-us/articles/206407124-Buying-Max-for-Live)
+| View | What it shows |
+| --- | --- |
+| **Balance** | Low, low-mid, high-mid and high against the target of a genre |
+| **Levels** | Highest peak and dynamics as digits |
+| **LUFS** | Loudness as one large number |
+| **Meter L/R** | Peak level in dBFS. Yellow from −12, red from −3 |
+| **Spectrum** | Green, yellow and red bars |
+| **Vintage Amber** | Fine amber bars |
+| **Vintage Ice** | Blue bars with white peaks |
+| **Stereo** | A cloud that shows width and phase, with the correlation of everything and of the lows |
+| **Correlator** | From −1 to +1, for everything and for the lows |
+| **VU Meter** | Two needles, left and right |
+| **On Air** | A red sign: On Air, Recording or Do Not Disturb |
+| **Clock** | Time, day and date |
+| **Timer** | How long you have been working |
+| **Countdown** | Minutes, or until a time like 21:30. It flashes at the end |
+| **Weather** | Now, the next six hours or six days, animated |
+| **Dancers** | Five people dancing on the beat |
+| **Crowd** | A crowd with its fists in the air |
+| **Metal** | Long hair, heads going up and down |
+| **DJ** | A DJ behind the console, one arm up when the track is full |
+| **Console** | Two players and a mixer from above. The wheels turn once every four beats |
+| **Animation** | A beating heart, or whatever you let an AI draw |
+| **Stage lights** | Moving spotlights that change every four beats |
+| **Text** | Your own words, still or scrolling, in one colour or as a rainbow |
+| **Hologram** | A glowing dancer for a panel standing upright on its short side |
+
+Spectrums and moving views can also be shown in one colour, and the moving ones at half or double speed.
+
+Press **Split** to put two views side by side, for example Balance and Meter.
+
+The moving views follow the kick. In a DAW they also use its tempo and position. In a break without a kick they calm down.
+
+**Clip alert** turns the dark LEDs of the mix views red when something goes above 0 dBFS. In the plugin, **Show On Air** puts the sign on the panel while you record, if your DAW reports it. Both are in the settings.
+
+### Reading Levels and LUFS
+
+- **PEAK**: the highest peak since the last reset, in dBFS. Yellow above −1, red above 0.
+- **DYN**: peak minus average level over the last three seconds. A small number means a dense, compressed sound.
+- **LUFS**: over the last three seconds or the whole track, following ITU-R BS.1770 and EBU R 128.
+
+### Reading Stereo
+
+- **Yellow line in the centre**: mono. A narrow cloud around it is almost mono.
+- **Dotted diagonals**: a sound only on the left or only on the right.
+- **Cloud low and wide, below the diagonals**: out of phase. That part gets weaker in mono.
+- **Bars on the right**: correlation, first of everything, then below 200 Hz. The white line is 0, the top is +1. Green holds in mono, red cancels.
+
+### Reading the Correlator
+
+The thick cursor is the average. The **yellow mark** is the worst moment: phase can fail for an instant only, so it stays for three seconds. When it goes below zero, ALL or LOW turns red. The window shows the lowest value since the last reset.
+
+### Reading the VU Meter
+
+The needles show the average level, not the peaks. The arc lights up as far as the needle, the yellow mark is its highest point in the last two seconds and the red lamp means above 0 VU. Choose which level is 0 VU, from −18 to −4 dBFS: −18 suits a mix with headroom and is the default of the plugin, −8 suits finished loud music and is the default of the app.
+
+### Reading Balance
+
+The green area is the target. The line is your music, and each LED is half a dB.
+
+- **White line**: inside the target.
+- **Red line**: too much of that band.
+- **Blue line**: too little of that band.
+- **Blinking line**: more than 4 dB away.
+
+Volume does not matter, only the relation between the bands. The bands meet at 250 Hz, 2 kHz and 8 kHz.
+
+Genres: House, Tech House, Techno, EDM, Drum & Bass, Dubstep, Hard Techno, Schranz, Hip Hop, Trap, Pop, Rock, Metal, Lo-Fi.
+
+> The built-in targets are **provisional estimates**. Use them as a hint, not as a rule.
+
+### Learn your own target
+
+Drop one or more finished tracks (WAV, AIFF, FLAC or MP3) or a folder on the window, or press **Learn** and let it listen. Studio LED leaves out intros and breaks without low end, averages the rest and saves the result. While it listens, the panel shows the time: from 20 seconds it can finish, after three minutes it is at its best.
+
+Your target takes the place of the estimate with the same name. Learn again to **add** more tracks to it or to **replace** it. With three or more tracks the green area is as wide as they differ, with fewer as wide as the music moves.
+
+Your tracks stay on your PC. Only their averages are saved.
+
+## Presets
+
+**Presets** holds the ones that come with Studio LED, yours and those made by an AI. Choose one to show it, or **Save what you see** to keep your own. If you change a built-in one and save it, you get a copy. A preset can be saved as a file to share.
+
+**Delete** is in the same menu, with **Undo** for a few seconds. A project keeps what it needs, so it still works after you delete a preset.
+
+## Use it with an AI
+
+Claude, or any other AI program that supports MCP, can change the view, colours, text and timers, look at the panel, save presets, make Balance targets and **draw its own animations**. For example: *"Draw a rocket that takes off on every fourth kick and save it."* The animation then plays without the AI.
+
+It controls the panel only, never your sound. It cannot delete anything and cannot change your presets: its own are saved apart, 100 at most.
+
+1. Keep **StudioLEDMcp.exe** in a folder that stays where it is.
+2. Add it to your AI program. In Claude Code: `claude mcp add studio-led -- "C:\path\StudioLEDMcp.exe"`. In Claude Desktop and most others, in the MCP settings file:
+
+```json
+{ "mcpServers": { "studio-led": { "command": "C:\\path\\StudioLEDMcp.exe" } } }
+```
+
+3. Open Studio LED, plugin or app, and ask.
+
+The connection works only inside your PC. To close it, turn off **AI control** in the settings.
+
+## Care for the LEDs
+
+Studio LED limits the total light, dims a picture that has not changed for ten minutes and turns the music views off after half an hour of silence. They come back with the sound. The whole panel never flashes more than three times a second. An AI cannot go above your brightness.
 
 ## What you need
 
-- A Windows PC with Bluetooth Low Energy.
-- A B.K.Light ACT1033 panel with 64 × 16 LEDs. Look for Action item **3226274** on [Action Netherlands](https://www.action.com/nl-nl/p/3226274/briloner-led-berichtenbord/) or [Action France](https://www.action.com/fr-fr/p/3226274/panneau-pixels-led-bk-light/). Check the model before buying.
-- [Python for Windows](https://www.python.org/downloads/windows/) version 3.11 or newer. Include Tk and select **Add Python to PATH** during setup.
+- 64-bit Windows 10 or 11 with Bluetooth Low Energy. **Mac version: coming soon.**
+- For the panel: a B.K.Light ACT1033 with 64 × 16 LEDs, sold as Action item **3226274** ([Netherlands](https://www.action.com/nl-nl/p/3226274/briloner-led-berichtenbord/), [France](https://www.action.com/fr-fr/p/3226274/panneau-pixels-led-bk-light/)). Check the model before buying.
+- For the plugin: a DAW that loads VST3.
 
-USB powers the panel. Bluetooth sends the pictures. Keep your usual audio interface and driver.
+## Install
 
-## First setup
+1. Download the ZIP from [Releases](https://github.com/koseidon76/studio-led/releases) and extract it.
+2. Copy **Studio LED.vst3** to `C:\Program Files\Common Files\VST3`.
+3. Keep **Studio LED.exe** wherever you like. It needs no installation.
 
-1. [Download Studio LED](https://github.com/koseidon76/studio-led/archive/refs/heads/main.zip). Right-click the ZIP file and choose **Extract All**.
-2. Plug in the panel. Disconnect the phone app and turn on Bluetooth on your PC.
-3. Choose one or both options below.
+Windows may warn you the first time, because the files are not signed.
 
-### To see bass, mids and treble
+## Use
 
-Open your Live set. Drag **Studio LED Link.amxd** from the extracted folder to the end of the **Main** track. Use one copy per set. Save the set so the device is there next time.
+**In your DAW:** put Studio LED last on the main track. Your sound passes through unchanged.
 
-### To see left and right volume
+**With Spotify, YouTube or any player:** open the app. It listens to whatever your PC plays.
 
-1. Open the **ableton** folder inside the download.
-2. Copy the whole **ActionVU** folder into **User Library → Remote Scripts**. Create the Remote Scripts folder if needed.
-3. Restart Live. Open **Settings → Link, Tempo & MIDI**.
-4. Under **Control Surface**, choose **ActionVU**. Leave Input and Output set to **None**.
+Then turn the panel on, close its phone app and press **Connect**. The first time, confirm that the panel it found is yours. From then on Studio LED connects only to that one, never to a neighbour's.
 
-## Start the display
+## Weather
 
-Double-click **Start.cmd** in the extracted folder. The first run downloads the software it needs. Keep the console window open and play music in Live.
+Choose the **Weather** view, type your city and press **Show weather**. If the name exists in several countries, add the country: `Milano, Italia`.
 
-Click a button or press a number while the Studio LED window is active.
+Studio LED goes online only for this, only after you type a city and only while the view is on. It sends the city and its position to [Open-Meteo.com](https://open-meteo.com/), nothing else. The city stays in the settings of your PC, never in a project. Temperatures are in °C.
 
-| Key | View | What you see |
-| --- | --- | --- |
-| 1 | Meter12 | Two green volume bars. Yellow starts around −12 dBFS. |
-| 2 | Spectrum16 | 16 green, yellow and red bars |
-| 3 | Vintage Amber | 32 amber bars |
-| 4 | Vintage Ice | 16 blue bars with white peaks |
-| 5 | Standby | The screen goes dark and Bluetooth stays connected. |
+## Languages
 
-**Meter12 is an estimate.** It can miss short peaks. Use Live’s own meter to check exact levels.
-
-**LED brightness** changes the light. **Spectrum gain** changes the height of the bars. Neither changes the sound.
+English, Italian, Spanish, French and German, under **Language** in the settings. To add or improve one, copy a file in `Languages`, name it with the code of the language, change the text on the right and build. The words %1 and %2 are filled in by Studio LED.
 
 ## Need help?
 
-- **No connection?** Close the phone app and any other copy of Meter12 or Studio LED. Unplug the panel and plug it back in.
-- **No spectrum?** Check that Studio LED Link is on Main in the current set. Press 2 in Studio LED.
-- **No volume bars?** Select ActionVU in Live and press 1 in Studio LED.
-- **More than one panel nearby?** Turn off the other panels or [choose a panel by address](TECHNICAL.md).
+- **Panel not found:** close the phone app, then unplug the panel and plug it back in.
+- **In use by another Studio LED:** the panel accepts one connection. Press Disconnect in the other plugin or app.
+- **New or different panel:** Settings, then **Change panel**. The choice stays on your PC and is never saved in a project.
+- **No sound in the app:** it follows the default Windows output. It cannot hear programs that use ASIO or exclusive mode. For a DAW, use the plugin.
 
-[Technical details, tests and credits](TECHNICAL.md) · [Report a problem](https://github.com/koseidon76/studio-led/issues)
+[Report a problem](https://github.com/koseidon76/studio-led/issues), and leave Bluetooth addresses out of it.
 
-## Can I change or share Studio LED?
+## Build it yourself
 
-Yes. You can use it, change it and share it for free. Keep the [license](LICENSE) and copyright notice, mark your changes and share modified versions under the same terms.
+Install Visual Studio Build Tools with the C++ workload, then run `build.bat`. It downloads JUCE, builds the plugin and the app, and runs the tests.
 
-**You cannot sell Studio LED or a modified version**, including in a paid bundle or subscription. You can still use it for paid studio work and sell your music.
+- `Source/Core.cpp`: analysis, genre targets and meters
+- `Source/Beat.cpp`: finds the kick and the tempo
+- `Source/Loudness.cpp`: peak, RMS, dynamics and LUFS
+- `Source/Stereo.cpp`: stereo cloud, correlation and VU meter
+- `Source/Studio.cpp`: numbers, signs, clock and timers
+- `Source/Scenes.cpp`: dancers, crowd, metal, DJ, lights, console, text and hologram
+- `Source/Learn.cpp`: targets from your own tracks
+- `Source/Weather.cpp`: forecasts
+- `Source/Presets.cpp`: presets and animations
+- `Source/Remote.cpp`, `Source/AiLink.cpp`, `Tools/McpBridge.cpp`: control by an AI
+- `Source/Guard.cpp`: care for the LEDs
+- `Source/Language.cpp`, `Languages`: translations
+- `Source/PanelLink.cpp`: Bluetooth
+- `Source/Loopback.cpp`: PC audio
+- `Source/Processor.cpp`, `Source/Editor.cpp`, `Source/App.cpp`: plugin, window and app
+
+The first version, made with Python and Max for Live, is in [v1](v1).
+
+## License
+
+Free and source available, not for sale. You can use, change and share Studio LED for free. **You cannot sell it**, or sell a modified version. Keep the [license](LICENSE) and mark your changes, and share your version for free under the same terms. Music you make with it is yours to sell.
+
+[JUCE](https://juce.com) is not part of this repository and has its own license, which you need to follow if you build or share your own version.
+
+## Credits
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rounded and drawn as symbols. Its free service is for non-commercial use.
+
+Thanks to [WowkDigital](https://github.com/WowkDigital/ACT1033_LED/blob/647399e98f747b4888d54ee2879634de99049818/docs/PROTOCOL.md) and [Pupariaa](https://github.com/Pupariaa/Bk-Light-AppBypass) for documenting this family of panels. Independent project, not endorsed by the manufacturer.
+
+## Support
+
+Studio LED is free. If you like it:
+
+[**☕ Buy me a coffee**](https://buymeacoffee.com/johnconsalvo)

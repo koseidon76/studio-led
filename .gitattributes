@@ -2,3 +2,4 @@
 *.cmd text eol=crlf
 *.amxd binary
 *.png binary
+build.bat text eol=crlf

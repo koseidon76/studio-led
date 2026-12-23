@@ -6,3 +6,4 @@ studio.json
 threshold.txt
 .env
 *.pyc
+build/
