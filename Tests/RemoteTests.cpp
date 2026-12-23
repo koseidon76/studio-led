@@ -81,6 +81,8 @@ int remoteTests (const juce::File& folder)
     check (hook (R"({"session_id":"s","hook_event_name":"Stop","background_tasks":[{"id":"1","type":"shell","command":"secret"}]})")["state"].toString() == "pending"
            && hook (R"({"session_id":"s","hook_event_name":"Stop","background_tasks":[]})")["state"].toString() == "done"
            && hook (R"({"session_id":"s","hook_event_name":"Stop"})")["state"].toString() == "done", "Done only when nothing runs in the background");
+    const auto pair = hook (R"({"session_id":"s","hook_event_name":"Stop","background_tasks":[{"id":"1","command":"secret"},{"id":"2"}]})");
+    check ((int) pair["tasks"] == 2 && ! juce::JSON::toString (pair).contains ("secret"), "How many still run, not what");
     auto window = [] (double most, const char* model, const char* settings, const char* variable) { return (int) news::chatWindow (most, model, juce::JSON::parse (juce::String (settings)), variable); };
     check (window (1e6, "claude-opus-5-6", "{}", "") == 400000 && window (200000, "x", "{}", "") == 200000 && window (1e6, "claude-opus-4-6[1m]", "{}", "") == 1000000
            && window (1e6, "", R"({"autoCompactWindow":300000})", "") == 300000 && window (1e6, "claude-opus-5-6", R"({"autoCompactWindow":300000,"modelSettings":{"claude-opus-5-6":{"autoCompactWindow":"1M"}}})", "") == 1000000

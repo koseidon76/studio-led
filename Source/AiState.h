@@ -17,7 +17,8 @@ struct AiShow                                              // one picture of the
     double cacheLeft = -1, cacheTotal = 3600;              // seconds, -1 = not known
     AiLimit fiveHours, sevenDays;
     double chatFullAge = -1;                               // seconds since the chat went above 90 percent
-    juce::String turnText { "YOUR TURN" }, doneText { "DONE" }, limitText { "LIMIT" }, errorText { "ERROR" }, compactText { "SUMMARY" }, fullText { "CHAT FULL" }, pendingText { "PENDING" };
+    int tasks = 0;                                         // still running while "pending", 0 = not known
+    juce::String turnText { "YOUR TURN" }, doneText { "DONE" }, limitText { "LIMIT" }, errorText { "ERROR" }, compactText { "SUMMARY" }, fullText { "CHAT FULL" }, pendingText { "PENDING" }, taskText { "TASK" }, tasksText { "TASKS" };
 };
 
 // Times are seconds since 1970. Not thread safe: the owner locks.
@@ -34,6 +35,7 @@ private:
     struct Session
     {
         AiShow::State state = AiShow::none;
+        int tasks = 0;
         double at = 0, since = 0, asked = 0, told = 0;     // last news, state began, question asked, time stamp of the sender
         juce::String name, project;
         double tokens = -1, window = 0, cacheUntil = -1, cacheTotal = 3600, fullAt = -1, numbersAt = 0;

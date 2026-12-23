@@ -86,13 +86,15 @@ inline var fromHook (const var& in, const char* from = "CLAUDE")                
     const auto event = in["hook_event_name"].toString();
     const bool helper = in["agent_id"].toString().isNotEmpty();
     juce::String state;
+    int tasks = 0;
     if (event == "UserPromptSubmit" || event == "PostToolUse" || event == "PostToolUseFailure" || event == "PostCompact") state = "working";
     else if (event == "PreToolUse" || event == "PermissionRequest" || event == "Notification") state = "waiting";
     else if (event == "PreCompact") state = "compacting";
     else if (event == "Stop")                              // answered, but commands or helpers may still run in the background
     {
         const auto* running = in["background_tasks"].getArray();
-        state = running != nullptr && ! running->isEmpty() ? "pending" : "done";
+        tasks = running != nullptr ? running->size() : 0;
+        state = tasks > 0 ? "pending" : "done";
     }
     else if (event == "StopFailure") state = juce::StringArray { "rate_limit", "billing_error" }.contains (in["error"].toString()) ? "limit" : "error";
     else if (event == "Interrupt" || event == "SessionEnd") state = "off";
@@ -103,6 +105,7 @@ inline var fromHook (const var& in, const char* from = "CLAUDE")                
     auto v = basics (in, from);
     auto* o = v.getDynamicObject();
     o->setProperty ("state", state);
+    if (tasks > 0) o->setProperty ("tasks", tasks);          // only how many
     if (event == "UserPromptSubmit") o->setProperty ("new", true);
     if (event == "SessionEnd") o->setProperty ("ended", true);
     if (event == "PostCompact") o->setProperty ("tokens", -1);

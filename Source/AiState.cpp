@@ -50,6 +50,7 @@ bool AiBoard::tell (const juce::var& m, double now)
             if (next != old) s.since = now;
             if (next == AiShow::working && ((bool) m["new"] || old == AiShow::none || old == AiShow::done || old == AiShow::limit || old == AiShow::error)) s.asked = now;
             s.state = next;
+            s.tasks = next == AiShow::pending ? juce::jlimit (0, 99, (int) number (m["tasks"], 0)) : 0;
             if (word == "off" && (bool) m["ended"]) { s.tokens = -1; s.fullAt = -1; }
         }
     }
@@ -114,6 +115,7 @@ AiShow AiBoard::show (double now) const
         out.age = juce::jmax (0.0, now - (out.state == AiShow::working ? best->asked : best->since));
         if (best->name.isNotEmpty()) out.name = best->name;
         out.project = best->project;
+        if (out.state == AiShow::pending) out.tasks = best->tasks;
         if (out.state != AiShow::none) numbers = best->numbersAt > 0 ? best : nullptr;     // never the chat and cache of another one
     }
     if (numbers != nullptr)

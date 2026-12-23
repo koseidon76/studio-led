@@ -148,6 +148,8 @@ AiShow Processor::aiShow() const
     s.compactText = tr ("SUMMARY");
     s.fullText = tr ("CHAT FULL");
     s.pendingText = tr ("PENDING");
+    s.taskText = tr ("TASK");
+    s.tasksText = tr ("TASKS");
     return s;
 }
 

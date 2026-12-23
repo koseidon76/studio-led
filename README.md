@@ -116,7 +116,7 @@ The connection works only inside your PC. To close it, turn off **AI control** i
 
 Four views, under **AI** in the list. Each also works in half of the panel, next to the music:
 
-- **AI Status:** how long it has been working, **YOUR TURN** when it waits for you, **PENDING** when it has answered but something still runs in the background, **DONE**, **ERROR**, or **LIMIT** with the time it starts again.
+- **AI Status:** how long it has been working, **YOUR TURN** when it waits for you, **PENDING** when it has answered but something still runs in the background, with the number of tasks, **DONE**, **ERROR**, or **LIMIT** with the time it starts again.
 - **AI Chat:** a speech bubble that fills up like the chat. 100% is where Claude Code sums it up to make room. Yellow from 70%, red from 90%.
 - **AI Cache:** an hourglass with the minutes left before the prompt cache expires. An estimate, counted from the last answer.
 - **AI Usage:** the 5 hour and 7 day limits of your plan. In the terminal they come from the status line. In the desktop app Studio LED asks Claude Code with its own `/usage` command, at most every 5 minutes and only while you use it. This costs no tokens.

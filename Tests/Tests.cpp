@@ -492,8 +492,12 @@ static void aiTests()
     t += 60;
     say (R"({"session":"p","state":"pending"})");
     check (b.show (t).state == AiShow::pending && ! drawAiAlert (f0, b.show (t), 0), "Answered, but something still runs: no alert");
+    check (b.show (t).tasks == 0, "Number of tasks not known");
+    say (R"({"session":"p","state":"pending","tasks":2})");
+    check (b.show (t).tasks == 2, "Number of tasks");
     t += 1700;
     say (R"({"session":"p","state":"working","helper":true})");
+    check (b.show (t).tasks == 2, "A helper does not change the number");
     check (b.show (t + 200).state == AiShow::pending && b.show (t + 1801).state == AiShow::none, "A helper keeps it pending, silence ends it");
     say (R"({"session":"p","state":"working"})");
     check (std::abs (b.show (t).age - 1760) < 1, "The time goes on when it wakes up");
@@ -590,6 +594,18 @@ static void render (const juce::File& file)
             s.age = 2;
             drawAiStatus (f, 0, w, s, 1.7);
             if (w == 32) { s.turnText = "TOCCA A TE"; s.doneText = "FATTO"; s.errorText = "ERRORE"; s.limitText = "LIMITE"; s.compactText = "RIASSUMO"; s.pendingText = "IN ATTESA"; drawAiStatus (f, 32, 32, s, 1.7); }
+            frames.push_back (f);
+        }
+    for (int n : { 1, 2, 12 })
+        for (int w : { 64, 32 })
+        {
+            Frame f;
+            auto s = show.ai;
+            s.state = AiShow::pending;
+            s.tasks = n;
+            s.pendingText = "IN ATTESA"; s.taskText = "LAVORO"; s.tasksText = "LAVORI";
+            drawAiStatus (f, 0, w, s, 1.7);
+            if (w == 32) { s.pendingText = "PENDING"; s.taskText = "TASK"; s.tasksText = "TASKS"; drawAiStatus (f, 32, 32, s, 3); }
             frames.push_back (f);
         }
     for (auto* name : { "CHATGPT", "PERPLEXITY", "GEMINI" }) { Frame f; auto s = show.ai; s.name = name; s.age = 754; drawAiStatus (f, 0, W, s, 4); frames.push_back (f); }

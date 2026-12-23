@@ -166,10 +166,26 @@ void drawAiStatus (Frame& f, int x0, int w, const AiShow& s, double clock)
         }
         case AiShow::pending:
         {
-            if (a.width (s.pendingText) <= w) a.centred (1, s.pendingText, cyan);
-            else if (a.width (s.pendingText, true) <= w) a.centred (2, s.pendingText, cyan, true);
-            else scrolling (a, 1, s.pendingText, cyan, s.age);
-            drawBlocks (a, clock / 4, true);
+            const int top = s.tasks > 0 ? 0 : 1;
+            if (a.width (s.pendingText) <= w) a.centred (top, s.pendingText, cyan);
+            else if (a.width (s.pendingText, true) <= w) a.centred (top + 1, s.pendingText, cyan, true);
+            else scrolling (a, top, s.pendingText, cyan, s.age);
+            if (s.tasks <= 0) { drawBlocks (a, clock / 4, true); break; }
+            const auto count = juce::String (s.tasks), words = count + " " + (s.tasks == 1 ? s.taskText : s.tasksText);
+            a.centred (9, a.width (words, true) <= w ? words : count, yellow, true);   // the chat above, the background below
+            if (wide)                                      // two wheels that turn
+                for (int i = 0; i < 13; ++i)
+                {
+                    const int k = ((int) (clock * 12) + i) % 16, side = k / 4, n = k % 4;
+                    const int x = side == 0 ? n : side == 1 ? 4 : side == 2 ? 4 - n : 0, y = side == 0 ? 0 : side == 1 ? n : side == 2 ? 4 : 4 - n;
+                    a.box (3 + x, 9 + y, 1, 1, yellow);
+                    a.box (w - 4 - x, 9 + y, 1, 1, yellow);
+                }
+            else
+            {
+                const int way = w - 6, at = (int) std::fmod (clock * 12, 2.0 * way);
+                a.box (at < way ? at : 2 * way - at, 15, 6, 1, yellow);
+            }
             break;
         }
         case AiShow::compacting:

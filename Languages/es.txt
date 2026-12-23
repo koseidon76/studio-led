@@ -206,6 +206,8 @@ countries: es
 "SUMMARY" = "RESUMEN"
 "CHAT FULL" = "CHAT LLENO"
 "PENDING" = "EN CURSO"
+"TASK" = "TAREA"
+"TASKS" = "TAREAS"
 "Codex" = "Codex"
 "Codex not found" = "No se encuentra Codex"
 "Codex's settings could not be read" = "No se pueden leer los ajustes de Codex"
