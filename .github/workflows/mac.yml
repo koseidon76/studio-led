@@ -1,4 +1,4 @@
-# Builds the Mac beta on a GitHub Mac. The ZIP is kept with the run, nothing is released.
+# Builds and tests the Mac beta on GitHub Macs. The ZIP is kept with the run, nothing is released.
 name: Mac beta
 on:
   workflow_dispatch:
@@ -9,21 +9,52 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
+    strategy:
+      matrix:
+        target: [StudioLED_VST3, StudioLEDApp, StudioLEDMcp, StudioLEDTests]
     steps:
       - uses: actions/checkout@v4
       - name: Build for Apple and Intel Macs
         run: |
-          cmake -S . -B build -G Xcode -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
-          cmake --build build --config Release -- -quiet
+          command -v ninja || brew install ninja
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+          cmake --build build --target ${{ matrix.target }}
       - name: Test
-        run: build/StudioLEDTests_artefacts/Release/StudioLEDTests
-      - name: Sign without an Apple account and pack
+        if: matrix.target == 'StudioLEDTests'
+        run: |
+          T="$PWD/build/StudioLEDTests_artefacts/Release/StudioLEDTests"
+          mkdir -p r
+          "$T"
+          "$T" --remote r
+      - name: Keep the result
+        if: matrix.target != 'StudioLEDTests'
         run: |
           mkdir out
-          cp -R "build/StudioLED_artefacts/Release/VST3/Studio LED.vst3" "build/StudioLEDApp_artefacts/Release/Studio LED.app" build/StudioLEDMcp_artefacts/Release/StudioLEDMcp out/
+          find build/*_artefacts/Release \( -name "*.vst3" -o -name "*.app" -o -name StudioLEDMcp \) -prune -exec cp -R {} out/ \;
+          tar -cf ${{ matrix.target }}.tar -C out .
+      - uses: actions/upload-artifact@v4
+        if: matrix.target != 'StudioLEDTests'
+        with:
+          name: part-${{ matrix.target }}
+          path: ${{ matrix.target }}.tar
+  pack:
+    needs: build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: part-*, merge-multiple: true, path: parts }
+      - name: Sign without an Apple account, check and pack
+        run: |
+          mkdir out
+          for t in parts/*.tar; do tar -xf "$t" -C out; done
           for f in "Studio LED.vst3" "Studio LED.app" StudioLEDMcp; do codesign --force --deep --sign - "out/$f"; codesign --verify --strict "out/$f"; done
-          lipo -info "out/Studio LED.app/Contents/MacOS/Studio LED"
-          ditto -c -k out Studio-LED-Mac-beta.zip
+          lipo -info "out/Studio LED.vst3/Contents/MacOS/Studio LED" "out/Studio LED.app/Contents/MacOS/Studio LED" out/StudioLEDMcp
+          plutil -extract NSBluetoothAlwaysUsageDescription raw "out/Studio LED.app/Contents/Info.plist"
+          "out/Studio LED.app/Contents/MacOS/Studio LED" & P=$!
+          sleep 12; kill -0 $P && echo "the app opens and stays open"; kill $P
+          cp LICENSE README.md out/
+          ls -l out; ditto -c -k out Studio-LED-Mac-beta.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Studio-LED-Mac-beta

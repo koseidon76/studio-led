@@ -11,6 +11,12 @@
 
 namespace led
 {
+#if JUCE_MAC
+inline constexpr bool onMac = true;
+#else
+inline constexpr bool onMac = false;
+#endif
+
 inline juce::File settingsFolder()
 {
     const auto f = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);

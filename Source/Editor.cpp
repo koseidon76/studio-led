@@ -451,7 +451,7 @@ void Editor::refreshStatus()
 
     juce::String h = complaint;
     if (h.isEmpty() && ! p.hearsAudio() && (isMix ((View) choiceOf ("viewA")) || bar == Bar::listening))
-        h = tr (p.app ? (JUCE_MAC ? "On a Mac, music needs the plugin." : "No sound from the PC. Play something.") : "No sound here. Press play in your DAW.");
+        h = tr (p.app ? (onMac ? "On a Mac, music needs the plugin." : "No sound from the PC. Play something.") : "No sound here. Press play in your DAW.");
     hint.setText (h, juce::dontSendNotification);
     source.setVisible (h.isEmpty() && bar == Bar::controls && shows (View::weather));
 
