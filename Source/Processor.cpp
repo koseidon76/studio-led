@@ -1,4 +1,5 @@
 #include "Processor.h"
+#include "LastNews.h"
 #include "Editor.h"
 
 namespace led
@@ -64,6 +65,9 @@ Processor::Processor (bool isApp)
     setLanguage (ownSettings->getValue ("language"));
     weather.setCity (city(), languageCode());
     alerts = ownSettings->getBoolValue ("aiAlerts", false);
+    for (auto& f : { lastNews::chatFile (lastNews::folder()), lastNews::limitsFile (lastNews::folder()) })
+        if (const auto last = lastNews::read (f); last.isObject())     // as if heard back then, so that it gets old as usual
+            board.tell (last, juce::jmin ((double) last["at"], (double) juce::Time::currentTimeMillis() / 1000));
     ownAiName = AiBoard::forPanel (aiName());
     panelChoice = (std::uint64_t) ownSettings->getValue ("panel").getHexValue64();
     panel.setPreferred (panelChoice);

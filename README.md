@@ -125,7 +125,22 @@ It works with **Claude Code**, in the terminal and in the desktop app. Keep **St
 
 Turn on **AI alerts** to see YOUR TURN, DONE and CHAT FULL over any other view. They never cover a recording.
 
-Only the state, the name of the folder and a few numbers reach Studio LED, and they never leave your computer. Your questions and the answers are not sent, and no tokens are used.
+**Several chats?** The panel follows the one you write to:
+
+| What you do | What the panel shows |
+| --- | --- |
+| Open another chat without writing | Still the chat of before: looking at a chat sends nothing |
+| Write in the other chat | Its state, how full it is and its cache |
+| Start a new chat | `--` in AI Chat until the first answer |
+| Two chats work together | The one that did something last, so it can change |
+| One of them waits for you | That one comes first: YOUR TURN |
+| One is done while the other works | DONE for a few seconds, then the one still working |
+
+AI Usage is the same for all chats: the limits belong to your account.
+
+**Only `--` on the panel?** Studio LED knows nothing until Claude does something. Right after **Connect**, send Claude a message. From then on it remembers the last numbers, also when you close it.
+
+Only the state, the name of the folder and a few numbers reach Studio LED, and they never leave your computer. The last ones are kept in `~/.claude`, in two small files that **Disconnect** deletes. Your questions and the answers are not sent, and no tokens are used.
 
 ## Care for the LEDs
 

@@ -1,5 +1,6 @@
 // What an AI can and cannot do, and what the engine does with it.
 #include "../Source/ClaudeSetup.h"
+#include "../Source/LastNews.h"
 #include "../Source/Processor.h"
 #include "../Tools/ClaudeNews.h"
 #include <iostream>
@@ -114,6 +115,33 @@ int remoteTests (const juce::File& folder)
     check (claude::disconnect (settings, error) && juce::JSON::toString (juce::JSON::parse (settings)) == juce::JSON::toString (juce::JSON::parse (mine)) && ! claude::isConnected (settings), "And unlinked without a trace");
     settings.replaceWithText ("{ broken");
     check (! claude::connect (settings, bridge, error) && settings.loadFileAsString() == "{ broken", "Broken settings are not touched");
+
+    // Opened after Claude has spoken: the last numbers are there, and get old as usual
+    {
+        const auto place = lastNews::folder();
+        const double t = (double) juce::Time::currentTimeMillis() / 1000;
+        auto say = [&] (const juce::String& rest, double at) { lastNews::keep (place, juce::JSON::parse ("{\"session\":\"k\",\"at\":" + juce::String (at, 3) + rest + "}")); };
+        auto show = [&]
+        {
+            AiBoard b;
+            const auto v = lastNews::read (lastNews::chatFile (place));
+            b.tell (v, (double) v["at"]);
+            return b.show (t);
+        };
+        lastNews::forget (place);
+        say (",\"state\":\"working\",\"window\":1000,\"tokens\":400,\"cache_total\":3600,\"cache_until\":" + juce::String (t + 3000, 3), t - 600);
+        say (",\"state\":\"done\"", t - 599);
+        say (",\"state\":\"working\",\"helper\":true", t - 500);
+        const auto a = show();
+        check (a.chat == 40 && std::abs (a.cacheLeft - 3000) < 2 && a.state == AiShow::done && a.age > 590, "The last news are remembered with their age");
+        say (",\"state\":\"off\",\"ended\":true", t - 1);
+        check (show().chat < 0, "A closed chat is not remembered");
+        say (",\"five_hours\":{\"percent\":30,\"resets\":" + juce::String (t + 900, 0) + "}", t);
+        check ((int) lastNews::read (lastNews::limitsFile (place))["five_hours"]["percent"] == 30, "The limits too");
+        lastNews::chatFile (place).replaceWithText ("{ broken");
+        check (lastNews::read (lastNews::chatFile (place)).isVoid(), "A broken memory is ignored");
+        lastNews::forget (place);
+    }
     std::cout << (bad ? "REMOTE FAILED" : "REMOTE OK") << std::endl;
     return bad;
 }

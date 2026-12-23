@@ -1,4 +1,5 @@
 #include "ClaudeSetup.h"
+#include "LastNews.h"
 
 namespace led::claude
 {
@@ -119,6 +120,8 @@ bool disconnect (const juce::File& settings, juce::String& error)
 {
     juce::var root;
     if (! read (settings, root) || ! removeOurs (root)) { error = "Claude's settings could not be read"; return false; }
-    return write (settings, root, error);
+    if (! write (settings, root, error)) return false;
+    lastNews::forget (settings.getParentDirectory());
+    return true;
 }
 } // namespace led::claude

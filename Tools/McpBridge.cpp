@@ -1,6 +1,7 @@
 // MCP bridge: AI programs (Claude, ChatGPT desktop, Cursor, LM Studio...) start it and talk over stdin and stdout.
 // Every command goes to the Studio LED that is open on this PC, plugin or app, through its local port.
 #include "../Source/AiLink.h"
+#include "../Source/LastNews.h"
 #include "ClaudeNews.h"
 #include <iostream>
 #include <string>
@@ -164,6 +165,7 @@ int hook()
     const auto state = message["state"].toString();
     if (state == "done") { tellAll (message); juce::Thread::sleep (600); }     // the last answer reaches the file a moment later
     if (state != "off" && in["hook_event_name"].toString() != "PostCompact" && in["agent_id"].toString().isEmpty()) news::readChat (chat, *message.getDynamicObject());
+    led::lastNews::keep (led::lastNews::folder(), message);
     tellAll (message);
     return 0;
 }
@@ -173,7 +175,7 @@ int statusLine()
     const std::string text ((std::istreambuf_iterator<char> (std::cin)), {});
     const auto in = juce::JSON::parse (juce::String::fromUTF8 (text.data(), (int) text.size()));
     std::cout << news::statusText (in).toStdString() << std::endl;
-    if (const auto message = news::fromStatus (in); message.isObject()) tellAll (message);
+    if (const auto message = news::fromStatus (in); message.isObject()) { led::lastNews::keep (led::lastNews::folder(), message); tellAll (message); }
     return 0;
 }
 } // namespace
