@@ -10,7 +10,7 @@
 
 ![Claude working, waiting for you, with tasks in the background, and done](ai.gif)
 
-Look up from the screen and know if **Claude Code** is working, needs you, or has finished, how full the chat is and how much of your plan is left. **Codex** is supported too, new and little tried.
+Look up from the screen and know if **Claude Code** is working, needs you, or has finished, how full the chat is and how much of your plan is left. **Codex** is supported too, new and little tried. Regular Claude and ChatGPT chats are not supported.
 
 1. [Download](https://github.com/koseidon76/studio-led/releases) Studio LED and keep **StudioLEDMcp** in a folder that stays where it is.
 2. In the settings of Studio LED, press **Connect** under *Claude Code*.
