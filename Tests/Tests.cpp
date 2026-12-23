@@ -425,7 +425,7 @@ static void sceneTests()
                 show.timing = show.counting = true;
                 show.left = 50 - i;
                 show.total = 50;
-                show.ai.state = (AiShow::State) (i / 10 % 7);
+                show.ai.state = (AiShow::State) (i / 10 % 8);
                 show.ai.age = i * 0.3;
                 show.ai.project = "STUDIO LED";
                 show.ai.chat = i;
@@ -448,6 +448,7 @@ static void aiTests()
     std::cout << "AI" << std::endl;
     AiBoard b;
     double t = 1800000000;
+    Frame f0;
     auto say = [&] (const juce::String& json) { return b.tell (juce::JSON::parse (json), t); };
     check (b.show (t).state == AiShow::none && b.show (t).chat < 0 && b.show (t).cacheLeft < 0 && b.show (t).fiveHours.percent < 0, "Nobody works, nothing is made up");
     check (! say (R"({"state":"working"})") && ! say (R"({"session":"a","state":"dancing"})") && ! say ("[]"), "Nonsense is refused");
@@ -460,6 +461,7 @@ static void aiTests()
     t += 1;
     say (R"({"session":"a","state":"working"})");
     check (b.show (t).state == AiShow::waiting && b.show (t).name == "CODEX", "Who waits for the user comes first");
+    check (b.show (t).chat < 0, "Never the chat of another AI");
     say (R"({"session":"b","state":"working"})");
     say (R"({"session":"b","state":"off"})");
     say (R"({"session":"a","state":"done"})");
@@ -486,6 +488,17 @@ static void aiTests()
     check (b.show (t).fiveHours.percent == 42 && ! b.show (t).fiveHours.old && b.show (t + 700).fiveHours.old && b.show (t + 901).fiveHours.percent < 0, "Limits get old and start again");
     say (R"({"session":"a","state":"off","ended":true,"at":1800009500})");
     check (b.show (t).chat < 0, "A closed chat has no size");
+    say (R"({"session":"p","state":"working","new":true})");
+    t += 60;
+    say (R"({"session":"p","state":"pending"})");
+    check (b.show (t).state == AiShow::pending && ! drawAiAlert (f0, b.show (t), 0), "Answered, but something still runs: no alert");
+    t += 1700;
+    say (R"({"session":"p","state":"working","helper":true})");
+    check (b.show (t + 200).state == AiShow::pending && b.show (t + 1801).state == AiShow::none, "A helper keeps it pending, silence ends it");
+    say (R"({"session":"p","state":"working"})");
+    check (std::abs (b.show (t).age - 1760) < 1, "The time goes on when it wakes up");
+    say (R"({"session":"p","state":"done"})");
+    check (b.show (t).state == AiShow::done && drawAiAlert (f0, b.show (t), 0), "Then really done");
     for (int i = 0; i < 200; ++i) say ("{\"session\":\"x" + juce::String (i) + "\",\"state\":\"done\"}");
     check (b.show (t).state == AiShow::done, "Many sessions");
     Frame f;
@@ -568,7 +581,7 @@ static void render (const juce::File& file)
     }
     for (int page : { 1, 2 }) for (int w : { 64, 32 }) { Frame f; show.forecast = page; drawWeather (f, 0, w, show); if (w == 32) drawWeather (f, 32, 32, show); frames.push_back (f); }
     for (int sign : { 1, 2 }) { Frame f; drawSign (f, 0, W, sign); frames.push_back (f); }
-    for (int state = 0; state < 7; ++state)
+    for (int state = 0; state < 8; ++state)
         for (int w : { 64, 32 })
         {
             Frame f;
@@ -576,7 +589,7 @@ static void render (const juce::File& file)
             s.state = (AiShow::State) state;
             s.age = 2;
             drawAiStatus (f, 0, w, s, 1.7);
-            if (w == 32) { s.turnText = "TOCCA A TE"; s.doneText = "FATTO"; s.errorText = "ERRORE"; s.limitText = "LIMITE"; s.compactText = "RIASSUMO"; drawAiStatus (f, 32, 32, s, 1.7); }
+            if (w == 32) { s.turnText = "TOCCA A TE"; s.doneText = "FATTO"; s.errorText = "ERRORE"; s.limitText = "LIMITE"; s.compactText = "RIASSUMO"; s.pendingText = "IN ATTESA"; drawAiStatus (f, 32, 32, s, 1.7); }
             frames.push_back (f);
         }
     for (auto* name : { "CHATGPT", "PERPLEXITY", "GEMINI" }) { Frame f; auto s = show.ai; s.name = name; s.age = 754; drawAiStatus (f, 0, W, s, 4); frames.push_back (f); }

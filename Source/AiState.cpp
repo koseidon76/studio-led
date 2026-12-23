@@ -24,7 +24,7 @@ bool AiBoard::tell (const juce::var& m, double now)
 {
     const auto id = m["session"].toString().substring (0, 80);
     const auto word = m["state"].toString();
-    const juce::StringArray words { "off", "working", "waiting", "done", "limit", "error", "compacting" };
+    const juce::StringArray words { "off", "working", "waiting", "done", "limit", "error", "compacting", "pending" };
     const int state = words.indexOf (word);
     if (id.isEmpty() || (word.isNotEmpty() && state < 0)) return false;
 
@@ -42,6 +42,7 @@ bool AiBoard::tell (const juce::var& m, double now)
         const auto next = (AiShow::State) state;
         const bool helper = (bool) m["helper"];            // a helper of the AI only says that a question has been answered
         const auto old = stateNow (s, now);
+        if (helper && old == AiShow::pending) s.at = now;  // still busy
         if (told >= s.told && ! (helper && next == AiShow::working && old != AiShow::waiting && old != AiShow::working))
         {
             s.told = told;
@@ -75,7 +76,7 @@ bool AiBoard::tell (const juce::var& m, double now)
 AiShow::State AiBoard::stateNow (const Session& s, double now)
 {
     const double quiet = now - s.at;
-    const double most = s.state == AiShow::waiting ? forgetWaiting : s.state == AiShow::working || s.state == AiShow::compacting ? forgetWorking : forgetRest;
+    const double most = s.state == AiShow::waiting ? forgetWaiting : s.state == AiShow::working || s.state == AiShow::compacting || s.state == AiShow::pending ? forgetWorking : forgetRest;
     return quiet > most ? AiShow::none : s.state;
 }
 
@@ -90,14 +91,15 @@ AiLimit AiBoard::limitNow (const Limit& l, double now)
 AiShow AiBoard::show (double now) const
 {
     AiShow out;
-    // Who waits for the user comes first, then news of the last seconds, then who works. Among equals the latest.
+    // Who waits for the user comes first, then news of the last seconds, then who works, then who has something running. Among equals the latest.
     auto rank = [now] (const Session& s)
     {
         const auto state = stateNow (s, now);
-        if (state == AiShow::waiting) return 4;
-        if (state == AiShow::working || state == AiShow::compacting) return 2;
+        if (state == AiShow::waiting) return 5;
+        if (state == AiShow::working || state == AiShow::compacting) return 3;
+        if (state == AiShow::pending) return 2;
         if (state == AiShow::none) return 0;
-        return now - s.since < fresh ? 3 : 1;
+        return now - s.since < fresh ? 4 : 1;
     };
     const Session *best = nullptr, *numbers = nullptr;
     for (auto& [id, s] : sessions)
@@ -112,7 +114,7 @@ AiShow AiBoard::show (double now) const
         out.age = juce::jmax (0.0, now - (out.state == AiShow::working ? best->asked : best->since));
         if (best->name.isNotEmpty()) out.name = best->name;
         out.project = best->project;
-        if (best->numbersAt > 0 && out.state != AiShow::none) numbers = best;     // chat and cache of the same session
+        if (out.state != AiShow::none) numbers = best->numbersAt > 0 ? best : nullptr;     // never the chat and cache of another one
     }
     if (numbers != nullptr)
     {

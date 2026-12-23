@@ -264,8 +264,9 @@ Editor::Editor (Processor& owner) : juce::AudioProcessorEditor (owner), p (owner
     setup (aiAlert, "Over the other views", "AI alerts", [this] { p.setAiAlerts (aiAlert.body.getToggleState()); });
     aiAlert.body.setClickingTogglesState (true);
     aiAlert.body.setToggleState (p.aiAlerts(), juce::dontSendNotification);
-    setup (claudeLink, "Claude Code", "Connect", [this] { linkClaude(); });
-    words.push_back ([this] { refreshClaude(); });
+    setup (claudeLink, "Claude Code", "Connect", [this] { linkAi (false); });
+    setup (codexLink, "Codex", "Connect", [this] { linkAi (true); });
+    words.push_back ([this] { refreshAi(); });
     setup (aiName, "Name of the AI, empty = its own", 24);
     aiName.body.setText (p.aiName(), false);
     aiName.body.onTextChange = [this] { p.setAiName (aiName.body.getText()); };
@@ -565,7 +566,7 @@ std::vector<Editor::Row> Editor::wantedRows()
     if (shows (View::countdown)) want ({ item (countText), item (countGo), item (countReset) });
     if (shows (View::weather))   want ({ item (city), item (cityGo), item (forecast) });
     if (shows (View::text))      want ({ item (text), item (textColour), item (textMove), item (textSpeed) });
-    if (! gear.getToggleState() && any (isAi)) want ({ item (claudeLink), item (aiAlert), item (aiName) });
+    if (! gear.getToggleState() && any (isAi)) want ({ item (claudeLink), item (codexLink), item (aiAlert), item (aiName) });
     if (shows (View::hologram))  want ({ item (turned) });
 
     const bool together = first.size() + more.size() <= 3;
@@ -591,7 +592,7 @@ std::vector<Editor::Row> Editor::wantedRows()
         r.push_back (item (language));
         if (p.panel.isEnabled()) { r.push_back (item (forget)); r.push_back (item (disconnect)); }
         r.push_back (item (aiOn));
-        for (auto i : { item (aiAlert), item (claudeLink), item (aiName) }) r.push_back (i);
+        for (auto i : { item (aiAlert), item (claudeLink), item (codexLink), item (aiName) }) r.push_back (i);
         r.push_back (item (coffee));
         spread (r);
     }
@@ -625,36 +626,40 @@ void Editor::timerCallback()
 }
 
 //==============================================================================
-void Editor::refreshClaude()
+void Editor::refreshAi()
 {
     claudeLinked = claude::isConnected (claude::settingsFile());
+    codexLinked = claude::isConnected (claude::settingsFile (claude::Program::codex));
     claudeLink.body.setButtonText (tr (claudeLinked ? "Disconnect" : "Connect"));
+    codexLink.body.setButtonText (tr (codexLinked ? "Disconnect" : "Connect"));
 }
 
-void Editor::linkClaude()
+void Editor::linkAi (bool codex)
 {
     complaint.clear();
-    if (claudeLinked)
+    if (codex ? codexLinked : claudeLinked)
     {
         juce::String error;
-        if (! claude::disconnect (claude::settingsFile(), error)) complaint = tr (error);
-        refreshClaude();
+        if (! claude::disconnect (claude::settingsFile (codex ? claude::Program::codex : claude::Program::claudeCode), error)) complaint = tr (error);
+        refreshAi();
         return;
     }
-    if (const auto bridge = claude::findBridge (p.bridgePath()); bridge.existsAsFile()) { linkClaude (bridge); return; }
+    if (const auto bridge = claude::findBridge (p.bridgePath()); bridge.existsAsFile()) { linkAi (codex, bridge); return; }
     chooser = std::make_unique<juce::FileChooser> (tr ("Where is StudioLEDMcp?"), juce::File::getSpecialLocation (juce::File::userHomeDirectory), "StudioLEDMcp*");
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-                          [safe = juce::Component::SafePointer<Editor> (this)] (const juce::FileChooser& c)
-                          { if (safe != nullptr && c.getResult().existsAsFile()) safe->linkClaude (c.getResult()); });
+                          [codex, safe = juce::Component::SafePointer<Editor> (this)] (const juce::FileChooser& c)
+                          { if (safe != nullptr && c.getResult().existsAsFile()) safe->linkAi (codex, c.getResult()); });
 }
 
-void Editor::linkClaude (const juce::File& bridge)
+void Editor::linkAi (bool codex, const juce::File& bridge)
 {
+    const auto program = codex ? claude::Program::codex : claude::Program::claudeCode;
     juce::String error;
     if (! bridge.getFileName().startsWithIgnoreCase ("StudioLEDMcp")) error = "StudioLEDMcp not found";
-    else if (claude::connect (claude::settingsFile(), bridge, error)) p.rememberBridge (bridge.getFullPathName());
+    else if (claude::connect (claude::settingsFile (program), bridge, error, program)) p.rememberBridge (bridge.getFullPathName());
     if (error.isNotEmpty()) complaint = tr (error);
-    refreshClaude();
+    else if (codex) complaint = tr ("Now allow it in Codex: type /hooks");
+    refreshAi();
 }
 
 //==============================================================================

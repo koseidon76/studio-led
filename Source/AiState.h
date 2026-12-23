@@ -9,14 +9,15 @@ struct AiLimit { int percent = -1; bool old = false; juce::String resets; };   /
 
 struct AiShow                                              // one picture of the moment, for the views
 {
-    enum State { none, working, waiting, done, limit, error, compacting } state = none;
+    enum State { none, working, waiting, done, limit, error, compacting,
+                 pending } state = none;               // pending: has answered, but something of it still runs
     double age = 0;                                        // seconds in this state; for "working" since the question
     juce::String name { "AI" }, project;                   // ready for the panel: A to Z, digits and spaces
     int chat = -1;                                         // percent, -1 = not known
     double cacheLeft = -1, cacheTotal = 3600;              // seconds, -1 = not known
     AiLimit fiveHours, sevenDays;
     double chatFullAge = -1;                               // seconds since the chat went above 90 percent
-    juce::String turnText { "YOUR TURN" }, doneText { "DONE" }, limitText { "LIMIT" }, errorText { "ERROR" }, compactText { "SUMMARY" }, fullText { "CHAT FULL" };
+    juce::String turnText { "YOUR TURN" }, doneText { "DONE" }, limitText { "LIMIT" }, errorText { "ERROR" }, compactText { "SUMMARY" }, fullText { "CHAT FULL" }, pendingText { "PENDING" };
 };
 
 // Times are seconds since 1970. Not thread safe: the owner locks.

@@ -205,3 +205,8 @@ countries: fr
 "ERROR" = "ERREUR"
 "SUMMARY" = "RESUME"
 "CHAT FULL" = "CHAT PLEIN"
+"PENDING" = "EN COURS"
+"Codex" = "Codex"
+"Codex not found" = "Codex introuvable"
+"Codex's settings could not be read" = "Réglages de Codex illisibles"
+"Now allow it in Codex: type /hooks" = "Autorisez-le dans Codex : tapez /hooks"

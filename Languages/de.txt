@@ -205,3 +205,8 @@ countries: de
 "ERROR" = "FEHLER"
 "SUMMARY" = "KOMPAKT"
 "CHAT FULL" = "CHAT VOLL"
+"PENDING" = "LAEUFT"
+"Codex" = "Codex"
+"Codex not found" = "Codex nicht gefunden"
+"Codex's settings could not be read" = "Codex-Einstellungen sind nicht lesbar"
+"Now allow it in Codex: type /hooks" = "Jetzt in Codex erlauben: /hooks eingeben"

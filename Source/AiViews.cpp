@@ -164,6 +164,14 @@ void drawAiStatus (Frame& f, int x0, int w, const AiShow& s, double clock)
             if (! wide) { a.box (0, 0, w, 2, red); a.box (0, 14, w, 2, red); }
             break;
         }
+        case AiShow::pending:
+        {
+            if (a.width (s.pendingText) <= w) a.centred (1, s.pendingText, cyan);
+            else if (a.width (s.pendingText, true) <= w) a.centred (2, s.pendingText, cyan, true);
+            else scrolling (a, 1, s.pendingText, cyan, s.age);
+            drawBlocks (a, clock / 4, true);
+            break;
+        }
         case AiShow::compacting:
         {
             if (a.width (s.compactText) <= w) a.centred (1, s.compactText, cyan); else a.centred (2, s.compactText, cyan, true);

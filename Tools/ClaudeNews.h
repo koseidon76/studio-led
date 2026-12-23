@@ -1,4 +1,4 @@
-// Turns what Claude Code tells a hook or a status line into a message for Studio LED. Only the state, the folder name
+// Turns what Claude Code or Codex tells a hook or a status line into a message for Studio LED. Only the state, the folder name
 // and a few numbers leave this file: never a question, an answer or a command.
 #pragma once
 #include <juce_core/juce_core.h>
@@ -65,11 +65,11 @@ inline double chatWindow (double most, const juce::String& model, const var& set
     return juce::jmin (w, most);
 }
 
-inline var basics (const var& in)
+inline var basics (const var& in, const char* from = "CLAUDE")
 {
     auto* o = new juce::DynamicObject();
     o->setProperty ("cmd", "ai_state");
-    o->setProperty ("from", "CLAUDE");
+    o->setProperty ("from", from);
     o->setProperty ("session", in["session_id"].toString());
     o->setProperty ("at", (double) juce::Time::currentTimeMillis() / 1000);
     const auto folder = in["cwd"].toString().replaceCharacter ('\\', '/').trimCharactersAtEnd ("/").fromLastOccurrenceOf ("/", false, false);
@@ -81,7 +81,7 @@ inline var basics (const var& in)
     return o;
 }
 
-inline var fromHook (const var& in)                        // nothing = not interesting
+inline var fromHook (const var& in, const char* from = "CLAUDE")                        // nothing = not interesting
 {
     const auto event = in["hook_event_name"].toString();
     const bool helper = in["agent_id"].toString().isNotEmpty();
@@ -89,14 +89,18 @@ inline var fromHook (const var& in)                        // nothing = not inte
     if (event == "UserPromptSubmit" || event == "PostToolUse" || event == "PostToolUseFailure" || event == "PostCompact") state = "working";
     else if (event == "PreToolUse" || event == "PermissionRequest" || event == "Notification") state = "waiting";
     else if (event == "PreCompact") state = "compacting";
-    else if (event == "Stop") state = "done";
+    else if (event == "Stop")                              // answered, but commands or helpers may still run in the background
+    {
+        const auto* running = in["background_tasks"].getArray();
+        state = running != nullptr && ! running->isEmpty() ? "pending" : "done";
+    }
     else if (event == "StopFailure") state = juce::StringArray { "rate_limit", "billing_error" }.contains (in["error"].toString()) ? "limit" : "error";
     else if (event == "Interrupt" || event == "SessionEnd") state = "off";
     if (state.isEmpty() || in["session_id"].toString().isEmpty()) return {};
     // Compacting by hand is not followed by an answer.
     if (event == "PostCompact" && in["trigger"].toString() == "manual") state = "off";
 
-    auto v = basics (in);
+    auto v = basics (in, from);
     auto* o = v.getDynamicObject();
     o->setProperty ("state", state);
     if (event == "UserPromptSubmit") o->setProperty ("new", true);

@@ -78,6 +78,9 @@ int remoteTests (const juce::File& folder)
     check (hook (R"({"session_id":"s","hook_event_name":"StopFailure","error":"rate_limit"})")["state"].toString() == "limit"
            && hook (R"({"session_id":"s","hook_event_name":"StopFailure","error":"server_error"})")["state"].toString() == "error"
            && hook (R"({"session_id":"s","hook_event_name":"SessionStart"})").isVoid(), "Limit, error, and what does not matter");
+    check (hook (R"({"session_id":"s","hook_event_name":"Stop","background_tasks":[{"id":"1","type":"shell","command":"secret"}]})")["state"].toString() == "pending"
+           && hook (R"({"session_id":"s","hook_event_name":"Stop","background_tasks":[]})")["state"].toString() == "done"
+           && hook (R"({"session_id":"s","hook_event_name":"Stop"})")["state"].toString() == "done", "Done only when nothing runs in the background");
     auto window = [] (double most, const char* model, const char* settings, const char* variable) { return (int) news::chatWindow (most, model, juce::JSON::parse (juce::String (settings)), variable); };
     check (window (1e6, "claude-opus-5-6", "{}", "") == 400000 && window (200000, "x", "{}", "") == 200000 && window (1e6, "claude-opus-4-6[1m]", "{}", "") == 1000000
            && window (1e6, "", R"({"autoCompactWindow":300000})", "") == 300000 && window (1e6, "claude-opus-5-6", R"({"autoCompactWindow":300000,"modelSettings":{"claude-opus-5-6":{"autoCompactWindow":"1M"}}})", "") == 1000000
@@ -124,6 +127,15 @@ int remoteTests (const juce::File& folder)
     auto v = juce::JSON::parse (settings);
     check (linked && v["hooks"]["Stop"].size() == 2 && v["hooks"]["Stop"][0]["hooks"][0]["command"].toString() == "mine" && v["statusLine"].isObject() && v["theme"].toString() == "dark", "Claude Code is linked once, next to the user's own hooks");
     check (claude::disconnect (settings, error) && juce::JSON::toString (juce::JSON::parse (settings)) == juce::JSON::toString (juce::JSON::parse (mine)) && ! claude::isConnected (settings), "And unlinked without a trace");
+    const auto hooks = folder.getChildFile ("codex/hooks.json");
+    hooks.getParentDirectory().deleteRecursively();
+    check (! claude::connect (hooks, bridge, error, claude::Program::codex) && ! hooks.exists(), "No Codex, nothing written");
+    hooks.getParentDirectory().createDirectory();
+    const bool both = claude::connect (hooks, bridge, error, claude::Program::codex) && claude::connect (hooks, bridge, error, claude::Program::codex) && claude::isConnected (hooks);
+    v = juce::JSON::parse (hooks);
+    check (both && v["hooks"]["Stop"].size() == 1 && v["hooks"]["Stop"][0]["hooks"][0]["command"].toString() == "\"" + bridge.getFullPathName() + "\" --hook codex" && v["statusLine"].isVoid()
+           && v["hooks"]["StopFailure"].isVoid() && claude::disconnect (hooks, error) && ! claude::isConnected (hooks), "Codex too");
+    check (news::fromHook (juce::JSON::parse (R"({"session_id":"c","hook_event_name":"PermissionRequest","cwd":"C:/a"})"), "CODEX")["from"].toString() == "CODEX", "With its own name");
     settings.replaceWithText ("{ broken");
     check (! claude::connect (settings, bridge, error) && settings.loadFileAsString() == "{ broken", "Broken settings are not touched");
 

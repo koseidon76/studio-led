@@ -192,15 +192,22 @@ void askLimits (const juce::String& session)
 }
 
 // Claude Code calls this when something happens. It must never disturb: no output, always success.
-int hook()
+int hook (bool codex)
 {
     const std::string text ((std::istreambuf_iterator<char> (std::cin)), {});
     const auto in = juce::JSON::parse (juce::String::fromUTF8 (text.data(), (int) text.size()));
-    const auto message = news::fromHook (in);
+    const auto message = news::fromHook (in, codex ? "CODEX" : "CLAUDE");
+    if (codex)                                             // its hooks tell no sizes and no limits
+    {
+        if (! message.isObject()) return 0;
+        led::lastNews::keep (led::lastNews::folder(), message);
+        tellAll (message);
+        return 0;
+    }
     if (! message.isObject()) return 0;
     const juce::File chat = juce::File::isAbsolutePath (in["transcript_path"].toString()) ? juce::File (in["transcript_path"].toString()) : juce::File();
     const auto state = message["state"].toString();
-    if (state == "done") { tellAll (message); juce::Thread::sleep (600); }     // the last answer reaches the file a moment later
+    if (state == "done" || state == "pending") { tellAll (message); juce::Thread::sleep (600); }     // the last answer reaches the file a moment later
     if (state != "off" && in["hook_event_name"].toString() != "PostCompact" && in["agent_id"].toString().isEmpty()) news::readChat (chat, *message.getDynamicObject());
     led::lastNews::keep (led::lastNews::folder(), message);
     if (tellAll (message) && state != "off" && in["agent_id"].toString().isEmpty()) askLimits (in["session_id"].toString());
@@ -220,7 +227,7 @@ int statusLine()
 int main (int argc, char** argv)
 {
     const std::string mode (argc > 1 ? argv[1] : "");
-    if (mode == "--hook") return hook();
+    if (mode == "--hook") return hook (argc > 2 && std::string (argv[2]) == "codex");
     if (mode == "--status") return statusLine();
     std::string line;
     while (std::getline (std::cin, line))

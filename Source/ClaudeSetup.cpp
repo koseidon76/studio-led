@@ -15,6 +15,10 @@ constexpr Event events[] {
     { "UserPromptSubmit", "", true }, { "PreToolUse", "AskUserQuestion|ExitPlanMode", true }, { "PermissionRequest", "", true },
     { "Notification", "elicitation_dialog|elicitation_url_dialog", true }, { "PostToolUse", "", true }, { "PostToolUseFailure", "", true },
     { "PreCompact", "", true }, { "PostCompact", "", true }, { "Stop", "", true }, { "StopFailure", "", true }, { "Interrupt", "", false }, { "SessionEnd", "", false } };
+// learn.chatgpt.com/docs/hooks: the same shape, but no "args", and the command goes through a shell.
+constexpr Event codexEvents[] {
+    { "UserPromptSubmit", "", true }, { "PreToolUse", "^request_user_input$", true }, { "PermissionRequest", "", true }, { "PostToolUse", "", true },
+    { "PreCompact", "", true }, { "PostCompact", "", true }, { "Stop", "", true }, { "Interrupt", "", false }, { "SessionEnd", "", false } };
 
 juce::var object (std::initializer_list<std::pair<const char*, juce::var>> items)
 {
@@ -32,7 +36,7 @@ bool read (const juce::File& f, juce::var& out)
 
 bool write (const juce::File& f, const juce::var& v, juce::String& error)
 {
-    const auto copy = f.getSiblingFile ("settings.before-studio-led.json");
+    const auto copy = f.getSiblingFile (f.getFileNameWithoutExtension() + ".before-studio-led.json");
     if ((f.existsAsFile() && ! copy.existsAsFile() && ! f.copyFileTo (copy)) || ! f.getParentDirectory().createDirectory()
         || ! f.replaceWithText (juce::JSON::toString (v) + "\n", false, false, "\n")) { error = "Could not write the file"; return false; }
     return true;
@@ -69,7 +73,13 @@ bool removeOurs (juce::var& root)                          // false = the hooks 
 }
 }
 
-juce::File settingsFile() { return juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile (".claude/settings.json"); }
+juce::File settingsFile (Program program)
+{
+    const auto home = juce::File::getSpecialLocation (juce::File::userHomeDirectory);
+    if (program == Program::claudeCode) return home.getChildFile (".claude/settings.json");
+    const auto own = juce::SystemStats::getEnvironmentVariable ("CODEX_HOME", {});
+    return (juce::File::isAbsolutePath (own) ? juce::File (own) : home.getChildFile (".codex")).getChildFile ("hooks.json");
+}
 
 juce::File findBridge (const juce::String& remembered)
 {
@@ -90,18 +100,23 @@ bool isConnected (const juce::File& settings)
     return false;
 }
 
-bool connect (const juce::File& settings, const juce::File& bridge, juce::String& error)
+static const char* unreadable (const juce::File& settings) { return settings.getFileName() == "hooks.json" ? "Codex's settings could not be read" : "Claude's settings could not be read"; }
+
+bool connect (const juce::File& settings, const juce::File& bridge, juce::String& error, Program program)
 {
+    const bool codex = program == Program::codex;
     juce::var root;
-    if (! read (settings, root) || ! removeOurs (root)) { error = "Claude's settings could not be read"; return false; }
+    if (codex && ! settings.getParentDirectory().isDirectory()) { error = "Codex not found"; return false; }
+    if (! read (settings, root) || ! removeOurs (root)) { error = unreadable (settings); return false; }
     if (! bridge.existsAsFile()) { error = "StudioLEDMcp not found"; return false; }
     auto* top = root.getDynamicObject();
     if (! top->hasProperty ("hooks")) top->setProperty ("hooks", juce::var (new juce::DynamicObject()));
     auto* hooks = root["hooks"].getDynamicObject();
     const auto path = bridge.getFullPathName();
-    for (auto& e : events)
+    auto add = [&] (const Event& e)
     {
-        auto call = object ({ { "type", "command" }, { "command", path }, { "args", juce::Array<juce::var> { "--hook" } } });
+        auto call = codex ? object ({ { "type", "command" }, { "command", "\"" + path + "\" --hook codex" } })
+                          : object ({ { "type", "command" }, { "command", path }, { "args", juce::Array<juce::var> { "--hook" } } });
         if (e.background) call.getDynamicObject()->setProperty ("async", true);
         auto group = object ({ { "hooks", juce::Array<juce::var> { call } } });
         if (*e.matcher != 0) group.getDynamicObject()->setProperty ("matcher", e.matcher);
@@ -109,7 +124,9 @@ bool connect (const juce::File& settings, const juce::File& bridge, juce::String
         if (auto* old = hooks->getProperty (e.name).getArray()) groups = *old;
         groups.add (group);
         hooks->setProperty (e.name, groups);
-    }
+    };
+    if (codex) { for (auto& e : codexEvents) add (e); return write (settings, root, error); }
+    for (auto& e : events) add (e);
     // The limits of the plan only reach a status line. If the user already has one it stays, and Usage has no data.
     if (! top->hasProperty ("statusLine"))
         top->setProperty ("statusLine", object ({ { "type", "command" }, { "command", "\"" + path.replaceCharacter ('\\', '/') + "\" --status" } }));
@@ -119,7 +136,7 @@ bool connect (const juce::File& settings, const juce::File& bridge, juce::String
 bool disconnect (const juce::File& settings, juce::String& error)
 {
     juce::var root;
-    if (! read (settings, root) || ! removeOurs (root)) { error = "Claude's settings could not be read"; return false; }
+    if (! read (settings, root) || ! removeOurs (root)) { error = unreadable (settings); return false; }
     if (! write (settings, root, error)) return false;
     lastNews::forget (settings.getParentDirectory());
     return true;

@@ -147,6 +147,7 @@ AiShow Processor::aiShow() const
     s.errorText = tr ("ERROR");
     s.compactText = tr ("SUMMARY");
     s.fullText = tr ("CHAT FULL");
+    s.pendingText = tr ("PENDING");
     return s;
 }
 
