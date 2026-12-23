@@ -10,7 +10,8 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout (bool isApp)
     using namespace juce;
     AudioProcessorValueTreeState::ParameterLayout p;
     const StringArray views { "Balance", "Meter L/R", "Spectrum", "Vintage Amber", "Vintage Ice", "Dancers", "Crowd", "Metal", "Text", "Hologram",
-                              "Levels", "On Air", "Clock", "Timer", "Countdown", "Stereo", "Correlator", "VU Meter", "Stage lights", "DJ", "LUFS", "Weather", "Console", "Animation" };
+                              "Levels", "On Air", "Clock", "Timer", "Countdown", "Stereo", "Correlator", "VU Meter", "Stage lights", "DJ", "LUFS", "Weather", "Console", "Animation",
+                              "AI Status", "AI Chat", "AI Cache", "AI Usage" };
     auto choice = [&] (const char* id, const char* name, const StringArray& items, int def)
     { p.add (std::make_unique<AudioParameterChoice> (ParameterID (id, 1), name, items, def)); };
     auto toggle = [&] (const char* id, const char* name, bool on = false)
@@ -62,6 +63,8 @@ Processor::Processor (bool isApp)
     ownSettings = std::make_unique<juce::PropertiesFile> (ownFolder().getChildFile ("Studio LED.settings"), o);
     setLanguage (ownSettings->getValue ("language"));
     weather.setCity (city(), languageCode());
+    alerts = ownSettings->getBoolValue ("aiAlerts", false);
+    ownAiName = AiBoard::forPanel (aiName());
     panelChoice = (std::uint64_t) ownSettings->getValue ("panel").getHexValue64();
     panel.setPreferred (panelChoice);
 }
@@ -108,6 +111,39 @@ void Processor::chooseLanguage (int index)
     ownSettings->reload();
     ownSettings->setValue ("language", languageCode());
     ownSettings->saveIfNeeded();
+}
+
+void Processor::keep (const char* key, const juce::var& v)
+{
+    ownSettings->reload();
+    ownSettings->setValue (key, v);
+    ownSettings->saveIfNeeded();
+}
+
+void Processor::setAiAlerts (bool on) { alerts = on; keep ("aiAlerts", on); }
+void Processor::rememberBridge (const juce::String& path) { keep ("bridge", path); }
+void Processor::setAiName (const juce::String& name)
+{
+    keep ("aiName", name.trim());
+    const juce::ScopedLock l (showLock);
+    ownAiName = AiBoard::forPanel (name);
+}
+
+AiShow Processor::aiShow() const
+{
+    AiShow s;
+    {
+        const juce::ScopedLock l (showLock);
+        s = board.show ((double) juce::Time::currentTimeMillis() / 1000);
+        if (ownAiName.isNotEmpty()) s.name = ownAiName;
+    }
+    s.turnText = tr ("YOUR TURN");
+    s.doneText = tr ("DONE");
+    s.limitText = tr ("LIMIT");
+    s.errorText = tr ("ERROR");
+    s.compactText = tr ("SUMMARY");
+    s.fullText = tr ("CHAT FULL");
+    return s;
 }
 
 void Processor::setCity (const juce::String& name)
@@ -272,6 +308,7 @@ void Processor::run()
         show.scroll = value ("textMove") < 0.5f;
         show.speed = value ("textSpeed");
         show.turned = value ("turned") > 0.5f;
+        show.ai = aiShow();
 
         Frame f;
         bool recording;
@@ -294,6 +331,10 @@ void Processor::run()
                 draw (right, W / 2, W / 2, b);
                 if (a == View::meter) for (int y = 0; y < H; ++y) f.set (W / 2 - 1, y, {});
             }
+            // Alerts cover the music, but never a recording, and not when the AI is already on the panel.
+            const bool watched = isAi (a) || (split && isAi (b));
+            if (alerts && ! recording && ! watched && drawAiAlert (f, show.ai, show.clock)) {}
+            else
             if (now < clipUntil && value ("clip") > 0.5f && (isMix (a) || (split && isMix (b)))) drawClip (f);
         }
         { const juce::ScopedLock k (pictureLock); shown = f; }

@@ -175,6 +175,11 @@ juce::var Processor::remote (const juce::var& request)
     const juce::StringArray ownKeys { "cmd", "brightness", "city", "countdown" };
 
     if (cmd == "ping")     return good (object ({ { "connected", panel.status() == PanelStatus::connected }, { "app", app } }));
+    if (cmd == "ai_state")                                 // news from Claude Code and others, see Tools/ClaudeNews.h
+    {
+        const juce::ScopedLock l (showLock);
+        return board.tell (request, (double) juce::Time::currentTimeMillis() / 1000) ? good ("done") : bad ("session and a known state are needed");
+    }
     if (cmd == "describe") return good (guide);
     if (cmd == "info")
     {

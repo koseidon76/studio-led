@@ -425,6 +425,12 @@ static void sceneTests()
                 show.timing = show.counting = true;
                 show.left = 50 - i;
                 show.total = 50;
+                show.ai.state = (AiShow::State) (i / 10 % 7);
+                show.ai.age = i * 0.3;
+                show.ai.project = "STUDIO LED";
+                show.ai.chat = i;
+                show.ai.cacheLeft = 36.0 * (100 - i);
+                show.ai.fiveHours = show.ai.sevenDays = { i, false, "21:30" };
                 r.draw (f, left, 32, (View) v, a, genres()[0], 0, 0.05, show);
                 for (int y = 0; y < H; ++y) for (int x = 0; x < W; ++x)
                     if ((x < left || x >= left + 32) && ! (f.get (x, y) == Rgb {})) inside = false;
@@ -435,6 +441,59 @@ static void sceneTests()
         }
     check (inside, "Scenes stay in their half");
     check (alive && moves, "Scenes are drawn and move");
+}
+
+static void aiTests()
+{
+    std::cout << "AI" << std::endl;
+    AiBoard b;
+    double t = 1800000000;
+    auto say = [&] (const juce::String& json) { return b.tell (juce::JSON::parse (json), t); };
+    check (b.show (t).state == AiShow::none && b.show (t).chat < 0 && b.show (t).cacheLeft < 0 && b.show (t).fiveHours.percent < 0, "Nobody works, nothing is made up");
+    check (! say (R"({"state":"working"})") && ! say (R"({"session":"a","state":"dancing"})") && ! say ("[]"), "Nonsense is refused");
+    say (R"({"session":"a","from":"Claude","project":"studio-led","state":"working","new":true,"tokens":600000,"window":1000000})");
+    t += 100;
+    say (R"({"session":"a","state":"working"})");
+    auto s = b.show (t);
+    check (s.state == AiShow::working && std::abs (s.age - 100) < 0.1 && s.name == "CLAUDE" && s.project == "STUDIO LED" && s.chat == 60, "Working time, name, folder and chat");
+    say (R"({"session":"b","from":"Codex","state":"waiting"})");
+    t += 1;
+    say (R"({"session":"a","state":"working"})");
+    check (b.show (t).state == AiShow::waiting && b.show (t).name == "CODEX", "Who waits for the user comes first");
+    say (R"({"session":"b","state":"working"})");
+    say (R"({"session":"b","state":"off"})");
+    say (R"({"session":"a","state":"done"})");
+    check (b.show (t).state == AiShow::done, "Done");
+    say (R"({"session":"a","state":"working","helper":true})");
+    check (b.show (t).state == AiShow::done, "A helper does not bring the work back");
+    t += 601;
+    check (b.show (t).state == AiShow::none, "Rest after ten minutes");
+    say (R"({"session":"a","state":"working","new":true})");
+    t += 1801;
+    check (b.show (t).state == AiShow::none, "A crash does not work forever");
+    say (R"({"session":"a","state":"waiting","at":1800009000})");
+    say (R"({"session":"a","state":"working","at":1800008000})");
+    check (b.show (t).state == AiShow::waiting, "Late news do not count");
+    b.tell (juce::JSON::parse (R"({"session":"a","cache_total":3600,"cache_until":)" + juce::String ((juce::int64) t + 1200) + "}"), t);
+    check (std::abs (b.show (t).cacheLeft - 1200) < 2 && b.show (t + 5000).cacheLeft == 0, "The cache runs out by itself");
+    say (R"({"session":"a","tokens":890000})");
+    check (b.show (t).chatFullAge < 0, "Not full yet");
+    say (R"({"session":"a","tokens":910000})");
+    t += 2;
+    say (R"({"session":"a","tokens":920000})");
+    check (std::abs (b.show (t).chatFullAge - 2) < 0.1, "The full chat is told once");
+    b.tell (juce::JSON::parse (R"({"session":"a","five_hours":{"percent":41.6,"resets":)" + juce::String ((juce::int64) t + 900) + "}}"), t);
+    check (b.show (t).fiveHours.percent == 42 && ! b.show (t).fiveHours.old && b.show (t + 700).fiveHours.old && b.show (t + 901).fiveHours.percent < 0, "Limits get old and start again");
+    say (R"({"session":"a","state":"off","ended":true,"at":1800009500})");
+    check (b.show (t).chat < 0, "A closed chat has no size");
+    for (int i = 0; i < 200; ++i) say ("{\"session\":\"x" + juce::String (i) + "\",\"state\":\"done\"}");
+    check (b.show (t).state == AiShow::done, "Many sessions");
+    Frame f;
+    AiShow quiet;
+    quiet.state = AiShow::working;
+    check (! drawAiAlert (f, quiet, 0), "Working is no alert");
+    quiet.state = AiShow::waiting;
+    check (drawAiAlert (f, quiet, 0) && ! (f == Frame {}), "Waiting is");
 }
 
 // Pictures of every view, for the README and for a visual check.
@@ -475,6 +534,7 @@ static void render (const juce::File& file)
     show.left = 272;
     show.weather = sampleWeather (Sky::partly, 15);
     show.clock = 1.7;
+    show.ai = { AiShow::working, 227, "CLAUDE", "STUDIO LED", 60, 1440, 3600, { 60, false, "21:30" }, { 36, false, "09:00" } };
     std::vector<Frame> frames;
     for (int v = 0; v < numViews; ++v)
     {
@@ -489,7 +549,7 @@ static void render (const juce::File& file)
         ViewRenderer().draw (f, W / 2, W / 2, y, a, g, 0, 0.03);
         frames.push_back (f);
     }
-    for (int v : { 10, 11, 12, 13, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23 })
+    for (int v : { 10, 11, 12, 13, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27 })
     {
         Frame f;
         auto half = show;
@@ -508,6 +568,20 @@ static void render (const juce::File& file)
     }
     for (int page : { 1, 2 }) for (int w : { 64, 32 }) { Frame f; show.forecast = page; drawWeather (f, 0, w, show); if (w == 32) drawWeather (f, 32, 32, show); frames.push_back (f); }
     for (int sign : { 1, 2 }) { Frame f; drawSign (f, 0, W, sign); frames.push_back (f); }
+    for (int state = 0; state < 7; ++state)
+        for (int w : { 64, 32 })
+        {
+            Frame f;
+            auto s = show.ai;
+            s.state = (AiShow::State) state;
+            s.age = 2;
+            drawAiStatus (f, 0, w, s, 1.7);
+            if (w == 32) { s.turnText = "TOCCA A TE"; s.doneText = "FATTO"; s.errorText = "ERRORE"; s.limitText = "LIMITE"; s.compactText = "RIASSUMO"; drawAiStatus (f, 32, 32, s, 1.7); }
+            frames.push_back (f);
+        }
+    for (auto* name : { "CHATGPT", "PERPLEXITY", "GEMINI" }) { Frame f; auto s = show.ai; s.name = name; s.age = 754; drawAiStatus (f, 0, W, s, 4); frames.push_back (f); }
+    { Frame f; AiShow s; drawAiUsage (f, 0, W, s); frames.push_back (f); f = {}; drawAiChat (f, 0, 32, s); drawAiCache (f, 32, 32, s, 0); frames.push_back (f); }
+    { Frame f; auto s = show.ai; s.chatFullAge = 1; s.fullText = "CHAT PIENA"; drawAiAlert (f, s, 0); frames.push_back (f); f = {}; s = show.ai; s.fiveHours.percent = 100; s.sevenDays = { 75, true, "09:00" }; drawAiUsage (f, 0, W, s); frames.push_back (f); }
     for (LearnShow step : { LearnShow { LearnShow::listening, 0.1 }, LearnShow { LearnShow::listening, 9, 12 }, LearnShow { LearnShow::listening, 90, 84 },
                          LearnShow { LearnShow::files, 9, 0, 2, 10 }, LearnShow { LearnShow::ready, 1 }, LearnShow { LearnShow::failed, 1 } })
     { Frame f; drawLearn (f, step); frames.push_back (f); }
@@ -657,6 +731,7 @@ int main (int argc, char** argv)
     presetTests();
     weatherTests();
     sceneTests();
+    aiTests();
     std::cout << (failures ? "FAILED\n" : "ALL OK\n");
     return failures;
 }

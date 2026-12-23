@@ -56,6 +56,12 @@ public:
     bool aiAllowed() const { return ownSettings->getBoolValue ("ai", true); }
     void allowAi (bool);
     int aiPort() const { return ai.openPort(); }
+    bool aiAlerts() const { return alerts; }               // over the other views; kept on this PC
+    void setAiAlerts (bool);
+    juce::String aiName() const { return ownSettings->getValue ("aiName"); }   // empty = the AI says its own
+    void setAiName (const juce::String&);
+    juce::String bridgePath() const { return ownSettings->getValue ("bridge"); }
+    void rememberBridge (const juce::String& path);
     std::atomic<double> quietAfter { 1800 };               // seconds without sound until the music views go dark
 
     void setText (const juce::String&);
@@ -147,7 +153,11 @@ private:
     std::shared_ptr<const Animation> animation;
     std::array<std::atomic<float>, 2> correlation { 9.0f, 9.0f }, lowest { 9.0f, 9.0f }, peaks { -100.0f, -100.0f };   // 9 = no sound
     std::atomic<int> aiBright { 100 };                     // an AI can only go below the user's brightness
-    std::atomic<bool> wantReset { false };
+    std::atomic<bool> wantReset { false }, alerts { false };
+    AiBoard board;                                         // under showLock, like the name
+    juce::String ownAiName;
+    AiShow aiShow() const;
+    void keep (const char* key, const juce::var&);         // writes one of the settings of this PC
 
     StereoFifo sound;
     std::unique_ptr<Loopback> loopback;                    // app only

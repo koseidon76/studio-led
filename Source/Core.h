@@ -1,5 +1,6 @@
 // Analysis and drawing. No Bluetooth, no user interface: everything here is testable offline.
 #pragma once
+#include "AiState.h"
 #include "Weather.h"
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_dsp/juce_dsp.h>
@@ -210,11 +211,14 @@ struct Show                                               // what the moving sce
     Weather weather;
     int forecast = 0;                                     // now, next hours, week
     juce::String weekdays { "SUN MON TUE WED THU FRI SAT" };
+    AiShow ai;
     double clock = 0;                                     // seconds, for motion without music
 };
 
-enum class View { balance, meter, spectrum, amber, ice, dancers, crowd, metal, text, hologram, numbers, onAir, clock, timer, countdown, stereo, mono, vu, lights, dj, lufs, weather, console, animation };
-constexpr int numViews = 24;
+enum class View { balance, meter, spectrum, amber, ice, dancers, crowd, metal, text, hologram, numbers, onAir, clock, timer, countdown, stereo, mono, vu, lights, dj, lufs, weather, console, animation,
+                  aiStatus, aiChat, aiCache, aiUsage };
+constexpr int numViews = 28;
+inline bool isAi (View v) { return v >= View::aiStatus && v <= View::aiUsage; }
 inline bool isMix (View v) { return v <= View::ice || v == View::numbers || v == View::lufs || (v >= View::stereo && v <= View::vu); }
 inline bool isScene (View v) { return (v >= View::dancers && v <= View::metal) || v == View::hologram || v == View::lights || v == View::dj || v == View::console || v == View::animation; }
 inline bool hasTint (View v) { return isScene (v) || (v >= View::spectrum && v <= View::ice); }   // elsewhere the colours mean something
@@ -248,6 +252,11 @@ void drawNumbers (Frame&, int x0, int width, const Numbers&);
 void drawLufs (Frame&, int x0, int width, const Numbers&);
 void drawWeather (Frame&, int x0, int width, const Show&);
 void drawSign (Frame&, int x0, int width, int sign);
+void drawAiStatus (Frame&, int x0, int width, const AiShow&, double clock);
+void drawAiChat (Frame&, int x0, int width, const AiShow&);
+void drawAiCache (Frame&, int x0, int width, const AiShow&, double clock);
+void drawAiUsage (Frame&, int x0, int width, const AiShow&);
+bool drawAiAlert (Frame&, const AiShow&, double clock);    // whole panel; false = nothing to say
 void drawClock (Frame&, int x0, int width, const Now&);
 void drawTimer (Frame&, int x0, int width, double seconds, bool running);
 void drawCountdown (Frame&, int x0, int width, double left, double total, bool running);

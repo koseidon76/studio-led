@@ -280,6 +280,10 @@ void ViewRenderer::draw (Frame& f, int x0, int w, View v, const Analyzer& a, con
         case View::stereo:    if (show.stereo) drawStereo (f, x0, w, *show.stereo); break;
         case View::mono:      if (show.stereo) drawCorrelator (f, x0, w, *show.stereo); break;
         case View::vu:        if (show.stereo) drawVU (f, x0, w, *show.stereo, show.vuReference); break;
+        case View::aiStatus:  drawAiStatus (f, x0, w, show.ai, show.clock); break;
+        case View::aiChat:    drawAiChat (f, x0, w, show.ai); break;
+        case View::aiCache:   drawAiCache (f, x0, w, show.ai, show.clock); break;
+        case View::aiUsage:   drawAiUsage (f, x0, w, show.ai); break;
         case View::spectrum:
         case View::amber:
         case View::ice:     drawBars (f, x0, w, v, a, gain, dt); break;

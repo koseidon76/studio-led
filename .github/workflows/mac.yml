@@ -3,12 +3,12 @@ name: Mac beta
 on:
   workflow_dispatch:
   push:
-    branches: [mac]
+    branches: [mac, ai]
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
     strategy:
       matrix:
         target: [StudioLED_VST3, StudioLEDApp, StudioLEDMcp, StudioLEDTests]
@@ -40,7 +40,7 @@ jobs:
           path: ${{ matrix.target }}.tar
   pack:
     needs: build
-    runs-on: macos-15
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

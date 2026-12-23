@@ -22,7 +22,7 @@ class App : public juce::JUCEApplication
 {
 public:
     const juce::String getApplicationName() override { return "Studio LED"; }
-    const juce::String getApplicationVersion() override { return "1.1.0"; }
+    const juce::String getApplicationVersion() override { return STUDIO_LED_VERSION; }
     bool moreThanOneInstanceAllowed() override { return testState().isNotEmpty(); }
 
     void initialise (const juce::String&) override

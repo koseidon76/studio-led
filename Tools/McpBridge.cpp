@@ -1,8 +1,11 @@
 // MCP bridge: AI programs (Claude, ChatGPT desktop, Cursor, LM Studio...) start it and talk over stdin and stdout.
 // Every command goes to the Studio LED that is open on this PC, plugin or app, through its local port.
 #include "../Source/AiLink.h"
+#include "ClaudeNews.h"
 #include <iostream>
 #include <string>
+#include <thread>
+#include <vector>
 
 namespace
 {
@@ -133,10 +136,53 @@ var callTool (const juce::String& name, const var& args)
         }
     return text ("unknown tool " + name, true);
 }
+// To every open Studio LED at the same time: a closed port may take a moment to say no.
+void tellAll (const var& message)
+{
+    std::vector<std::thread> all;
+    const auto line = juce::JSON::toString (message, true) + "\n";
+    for (int p = firstPort; p < firstPort + ports; ++p)
+        all.emplace_back ([p, line]
+        {
+            juce::StreamingSocket s;
+            if (! s.connect ("127.0.0.1", p, 300)) return;
+            if (s.write (line.toRawUTF8(), (int) line.getNumBytesAsUTF8()) < 0) return;
+            char c[256];
+            if (s.waitUntilReady (true, 1500) == 1) s.read (c, sizeof (c), false);
+        });
+    for (auto& x : all) x.join();
+}
+
+// Claude Code calls this when something happens. It must never disturb: no output, always success.
+int hook()
+{
+    const std::string text ((std::istreambuf_iterator<char> (std::cin)), {});
+    const auto in = juce::JSON::parse (juce::String::fromUTF8 (text.data(), (int) text.size()));
+    const auto message = news::fromHook (in);
+    if (! message.isObject()) return 0;
+    const juce::File chat = juce::File::isAbsolutePath (in["transcript_path"].toString()) ? juce::File (in["transcript_path"].toString()) : juce::File();
+    const auto state = message["state"].toString();
+    if (state == "done") { tellAll (message); juce::Thread::sleep (600); }     // the last answer reaches the file a moment later
+    if (state != "off" && in["hook_event_name"].toString() != "PostCompact" && in["agent_id"].toString().isEmpty()) news::readChat (chat, *message.getDynamicObject());
+    tellAll (message);
+    return 0;
+}
+
+int statusLine()
+{
+    const std::string text ((std::istreambuf_iterator<char> (std::cin)), {});
+    const auto in = juce::JSON::parse (juce::String::fromUTF8 (text.data(), (int) text.size()));
+    std::cout << news::statusText (in).toStdString() << std::endl;
+    if (const auto message = news::fromStatus (in); message.isObject()) tellAll (message);
+    return 0;
+}
 } // namespace
 
-int main()
+int main (int argc, char** argv)
 {
+    const std::string mode (argc > 1 ? argv[1] : "");
+    if (mode == "--hook") return hook();
+    if (mode == "--status") return statusLine();
     std::string line;
     while (std::getline (std::cin, line))
     {

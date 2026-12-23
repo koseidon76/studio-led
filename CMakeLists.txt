@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(StudioLED VERSION 1.1.0 LANGUAGES C CXX)
+project(StudioLED VERSION 1.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,14 +21,14 @@ FetchContent_MakeAvailable(JUCE)
 file(GLOB LANGUAGES CONFIGURE_DEPENDS Languages/*.txt)
 juce_add_binary_data(StudioLEDWords HEADER_NAME Words.h NAMESPACE Words SOURCES ${LANGUAGES})
 
-set(ENGINE Source/Core.cpp Source/Beat.cpp Source/Scenes.cpp Source/Studio.cpp Source/Loudness.cpp Source/Stereo.cpp Source/Learn.cpp Source/Language.cpp Source/Weather.cpp Source/Guard.cpp Source/Presets.cpp)
+set(ENGINE Source/Core.cpp Source/Beat.cpp Source/Scenes.cpp Source/Studio.cpp Source/Loudness.cpp Source/Stereo.cpp Source/Learn.cpp Source/Language.cpp Source/Weather.cpp Source/Guard.cpp Source/Presets.cpp Source/AiState.cpp Source/AiViews.cpp)
 if(APPLE)
     set(SYSTEM Source/PanelLinkMac.mm Source/LoopbackMac.cpp)
     set_source_files_properties(Source/PanelLinkMac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 else()
     set(SYSTEM Source/PanelLink.cpp Source/Loopback.cpp)
 endif()
-set(SHARED ${ENGINE} ${SYSTEM} Source/AiLink.cpp Source/Remote.cpp Source/Processor.cpp Source/Editor.cpp)
+set(SHARED ${ENGINE} ${SYSTEM} Source/AiLink.cpp Source/Remote.cpp Source/ClaudeSetup.cpp Source/Processor.cpp Source/Editor.cpp)
 
 juce_add_plugin(StudioLED
     PRODUCT_NAME             "Studio LED"
@@ -68,7 +68,7 @@ foreach(T StudioLED StudioLEDApp StudioLEDTests)
     target_compile_definitions(${T} PUBLIC
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_USE_WINDOWS_MEDIA_FORMAT=1 NOMINMAX WIN32_LEAN_AND_MEAN)
-    set_source_files_properties(Source/Editor.cpp PROPERTIES COMPILE_DEFINITIONS "STUDIO_LED_VERSION=\"${PROJECT_VERSION}\"")
+    set_source_files_properties(Source/Editor.cpp Source/App.cpp PROPERTIES COMPILE_DEFINITIONS "STUDIO_LED_VERSION=\"${PROJECT_VERSION}\"")
     if(MSVC)
         target_compile_options(${T} PRIVATE /utf-8 /bigobj)
         target_link_libraries(${T} PRIVATE WindowsApp ole32)

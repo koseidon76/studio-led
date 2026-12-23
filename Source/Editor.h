@@ -85,6 +85,9 @@ private:
     void presetChosen (int id);
     void sharePreset (bool save);
     void openFiles (bool folder);
+    void linkClaude();
+    void linkClaude (const juce::File& bridge);
+    void refreshClaude();
     void arrange();
 
     Processor& p;
@@ -95,8 +98,8 @@ private:
     juce::TextButton connect, preset;
     Choice viewA, viewB, genre, speed, textColour, textMove, lufs, forecast, sign, vuRef, tint, motion, language, found;
     Knob bright, gain, textSpeed;
-    Push split, learn, turned, resetNumbers, timerGo, timerReset, countGo, countReset, clip, airAuto, dark, forget, disconnect, cityGo, coffee, aiOn, ok, add, cancel;
-    Field text, countText, name, city, presetName;
+    Push split, learn, turned, resetNumbers, timerGo, timerReset, countGo, countReset, clip, airAuto, dark, forget, disconnect, cityGo, coffee, aiOn, aiAlert, claudeLink, ok, add, cancel;
+    Field text, countText, name, city, presetName, aiName;
     juce::HyperlinkButton source { "Open-Meteo.com", juce::URL ("https://open-meteo.com/") };   // their licence asks for it
     Cell<juce::Label> note, phaseAll, phaseLow, peaks;
     std::vector<Row> rows;
@@ -109,6 +112,6 @@ private:
     std::vector<Preset> gone;                              // for Undo
     double goneUntil = 0;
     int listedViews = -1, shownLanguage = 0;
-    bool dragging = false;
+    bool dragging = false, claudeLinked = false;
 };
 } // namespace led

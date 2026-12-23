@@ -1,5 +1,7 @@
 // What an AI can and cannot do, and what the engine does with it.
+#include "../Source/ClaudeSetup.h"
 #include "../Source/Processor.h"
+#include "../Tools/ClaudeNews.h"
 #include <iostream>
 
 void setVariable (const char* name, const char* value);     // in WindowTests.cpp
@@ -67,6 +69,51 @@ int remoteTests (const juce::File& folder)
     vst.allowAi (false);
     check (vst.aiPort() == 0 && ! vst.aiAllowed(), "The user can close it");
     vst.allowAi (true);
+
+    // News from Claude Code, alerts and its settings file
+    auto hook = [] (const juce::String& json) { return news::fromHook (juce::JSON::parse (json)); };
+    const auto prompt = hook (R"({"session_id":"s","cwd":"C:\\Music\\My Song","hook_event_name":"UserPromptSubmit","prompt":"secret words"})");
+    check (prompt["state"].toString() == "working" && prompt["project"].toString() == "My Song" && ! juce::JSON::toString (prompt).contains ("secret"), "Only state and folder name leave Claude");
+    check (hook (R"({"session_id":"s","hook_event_name":"StopFailure","error":"rate_limit"})")["state"].toString() == "limit"
+           && hook (R"({"session_id":"s","hook_event_name":"StopFailure","error":"server_error"})")["state"].toString() == "error"
+           && hook (R"({"session_id":"s","hook_event_name":"SessionStart"})").isVoid(), "Limit, error, and what does not matter");
+    const auto talk = folder.getChildFile ("talk.jsonl");
+    talk.replaceWithText (R"({"type":"assistant","timestamp":"2026-12-23T19:00:00.000Z","message":{"usage":{"input_tokens":4,"cache_creation_input_tokens":96,"cache_read_input_tokens":900,"cache_creation":{"ephemeral_1h_input_tokens":96,"ephemeral_5m_input_tokens":0}}}}
+{"type":"assistant","timestamp":"2026-12-23T19:10:00.000Z","message":{"usage":{"input_tokens":4,"cache_creation_input_tokens":0,"cache_read_input_tokens":1996,"cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0}}}}
+{"type":"assistant","isSidechain":true,"timestamp":"2026-12-23T19:11:00.000Z","message":{"usage":{"input_tokens":7}}}
+{"type":"user","message":{"content":"\"usage\""}}
+)");
+    juce::var numbers (new juce::DynamicObject());
+    news::readChat (talk, *numbers.getDynamicObject());
+    check ((int) numbers["tokens"] == 2000 && std::abs ((double) numbers["cache_until"] - (double) juce::Time::fromISO8601 ("2026-12-23T20:10:00.000Z").toMilliseconds() / 1000) < 1, "Chat and cache from the conversation file");
+
+    fine (R"({"cmd":"set","view":"Clock","split":false})");
+    turn (200);
+    fine (R"({"cmd":"ai_state","session":"s","from":"Claude","state":"waiting"})");
+    turn (200);
+    auto orange = [&] { int n = 0; const auto f = p.picture(); for (auto& c : f.px) if (c == Rgb { 255, 160, 0 }) ++n; return n; };
+    const int off = orange();
+    p.setAiAlerts (true);
+    turn (200);
+    const int on = orange();
+    fine (R"({"cmd":"ai_state","session":"s","state":"working"})");
+    turn (200);
+    check (off == 0 && on > 50 && orange() == 0, "Alerts only if the user wants them, and the view comes back");
+    p.setAiAlerts (false);
+
+    const auto settings = folder.getChildFile ("claude/settings.json"), bridge = folder.getChildFile ("StudioLEDMcp test.exe");
+    settings.getParentDirectory().deleteRecursively();
+    settings.getParentDirectory().createDirectory();
+    bridge.replaceWithText ("x");
+    const juce::String mine (R"({"theme":"dark","hooks":{"Stop":[{"hooks":[{"type":"command","command":"mine"}]}]}})");
+    settings.replaceWithText (mine);
+    juce::String error;
+    const bool linked = claude::connect (settings, bridge, error) && claude::connect (settings, bridge, error) && claude::isConnected (settings);
+    auto v = juce::JSON::parse (settings);
+    check (linked && v["hooks"]["Stop"].size() == 2 && v["hooks"]["Stop"][0]["hooks"][0]["command"].toString() == "mine" && v["statusLine"].isObject() && v["theme"].toString() == "dark", "Claude Code is linked once, next to the user's own hooks");
+    check (claude::disconnect (settings, error) && juce::JSON::toString (juce::JSON::parse (settings)) == juce::JSON::toString (juce::JSON::parse (mine)) && ! claude::isConnected (settings), "And unlinked without a trace");
+    settings.replaceWithText ("{ broken");
+    check (! claude::connect (settings, bridge, error) && settings.loadFileAsString() == "{ broken", "Broken settings are not touched");
     std::cout << (bad ? "REMOTE FAILED" : "REMOTE OK") << std::endl;
     return bad;
 }
