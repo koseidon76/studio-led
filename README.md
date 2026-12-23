@@ -174,6 +174,11 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Studio LED.vst3" /
 ```
 
 4. Allow Bluetooth when macOS asks.
+5. For the AI views, move **StudioLEDMcp** to a folder where it can stay, for example `Documents/STUDIO LED`, and unblock it too:
+
+```sh
+xattr -d com.apple.quarantine ~/Documents/"STUDIO LED"/StudioLEDMcp
+```
 
 What is different from Windows:
 

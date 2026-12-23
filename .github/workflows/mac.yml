@@ -14,9 +14,9 @@ jobs:
       matrix:                                              # different Macs: shorter queues
         include:
           - { target: StudioLED_VST3, mac: macos-26 }
-          - { target: StudioLEDApp, mac: macos-15 }
+          - { target: StudioLEDApp, mac: macos-26 }
           - { target: StudioLEDMcp, mac: macos-15-intel }
-          - { target: StudioLEDTests, mac: macos-15 }
+          - { target: StudioLEDTests, mac: macos-15-intel }
     steps:
       - uses: actions/checkout@v4
       - name: Build for Apple and Intel Macs
