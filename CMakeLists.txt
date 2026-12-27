@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(StudioLED VERSION 1.2.1 LANGUAGES C CXX)
+project(StudioLED VERSION 1.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,12 +21,12 @@ FetchContent_MakeAvailable(JUCE)
 file(GLOB LANGUAGES CONFIGURE_DEPENDS Languages/*.txt)
 juce_add_binary_data(StudioLEDWords HEADER_NAME Words.h NAMESPACE Words SOURCES ${LANGUAGES})
 
-set(ENGINE Source/Core.cpp Source/Beat.cpp Source/Scenes.cpp Source/Studio.cpp Source/Loudness.cpp Source/Stereo.cpp Source/Learn.cpp Source/Language.cpp Source/Weather.cpp Source/Guard.cpp Source/Presets.cpp Source/AiState.cpp Source/AiViews.cpp)
+set(ENGINE Source/Core.cpp Source/Beat.cpp Source/Scenes.cpp Source/Studio.cpp Source/Loudness.cpp Source/Stereo.cpp Source/Learn.cpp Source/Language.cpp Source/Weather.cpp Source/Printer.cpp Source/Guard.cpp Source/Presets.cpp Source/AiState.cpp Source/AiViews.cpp)
 if(APPLE)
-    set(SYSTEM Source/PanelLinkMac.mm Source/LoopbackMac.cpp)
+    set(SYSTEM Source/PanelLinkMac.mm Source/LoopbackMac.cpp Source/KobraLinkMac.cpp)
     set_source_files_properties(Source/PanelLinkMac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 else()
-    set(SYSTEM Source/PanelLink.cpp Source/Loopback.cpp)
+    set(SYSTEM Source/PanelLink.cpp Source/Loopback.cpp Source/KobraLink.cpp)
 endif()
 set(SHARED ${ENGINE} ${SYSTEM} Source/AiLink.cpp Source/Remote.cpp Source/ClaudeSetup.cpp Source/Processor.cpp Source/Editor.cpp)
 
@@ -71,11 +71,11 @@ foreach(T StudioLED StudioLEDApp StudioLEDTests)
     set_source_files_properties(Source/Editor.cpp Source/App.cpp PROPERTIES COMPILE_DEFINITIONS "STUDIO_LED_VERSION=\"${PROJECT_VERSION}\"")
     if(MSVC)
         target_compile_options(${T} PRIVATE /utf-8 /bigobj)
-        target_link_libraries(${T} PRIVATE WindowsApp ole32)
+        target_link_libraries(${T} PRIVATE WindowsApp ole32 secur32 bcrypt)
     else()
         target_link_libraries(${T} PRIVATE "-framework CoreBluetooth")
     endif()
     target_link_libraries(${T}
-        PRIVATE StudioLEDWords juce::juce_audio_formats juce::juce_audio_processors juce::juce_dsp juce::juce_gui_extra
+        PRIVATE StudioLEDWords juce::juce_audio_formats juce::juce_audio_processors juce::juce_cryptography juce::juce_dsp juce::juce_gui_extra
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 endforeach()

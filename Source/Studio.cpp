@@ -342,6 +342,113 @@ void drawWeather (Frame& f, int x0, int w, const Show& show)
     }
 }
 
+//==============================================================================
+namespace
+{
+const Rgb hot { 255, 90, 0 };
+
+void heat (Area& a, int x, int y, bool bed, int degrees)   // a small nozzle or a warm plate, then the number
+{
+    if (bed) { a.box (x, y + 5, 7, 2, cloudy); for (int i = 0; i < 3; ++i) a.box (x + 1 + i * 2, y + (i % 2), 1, 4, hot); }
+    else     { a.box (x + 1, y, 5, 3, cloudy); a.box (x + 2, y + 3, 3, 2, cloudy); a.box (x + 3, y + 5, 1, 2, hot); }
+    a.value (x + 9, y, juce::String (degrees) + juce::String::charToString (0xb0), white, 1);
+}
+void heats (Area& a, const PrintData& s)
+{
+    if (a.w >= W) { heat (a, 1, 4, false, s.nozzle); heat (a, 34, 4, true, s.bed); }
+    else          { heat (a, 1, 0, false, s.nozzle); heat (a, 1, 8, true, s.bed); }
+}
+
+constexpr double walk = 22;                                // LEDs per second
+double walkTime (Area& a, const juce::String& s) { return (a.w + a.big (0, 0, s, white, true, false)) / walk; }
+void walkBy (Area& a, const juce::String& s, Rgb c, double t) { a.big (a.w - (int) (t * walk), 0, s, c, true); }
+
+void word (Area& a, const juce::String& s, Rgb c, double t)   // as large as it fits
+{
+    if (a.big (0, 0, s, c, true, false) <= a.w)       a.bigCentred (0, s, c, true);
+    else if (a.big (0, 0, s, c, false, false) <= a.w) a.bigCentred (4, s, c, false);
+    else if (smallWidth (s) <= a.w)                   a.centred (5, s, c);
+    else                                              walkBy (a, s, c, std::fmod (t, walkTime (a, s)));
+}
+juce::String leftText (int minutes)
+{
+    const int m = juce::jmin (minutes, 99 * 60 + 59);
+    return m >= 60 ? juce::String (m / 60) + "H" + two (m % 60) : juce::String (m) + "M";
+}
+}
+
+void drawPrinter (Frame& f, int x0, int w, const PrintShow& s, double clock)
+{
+    Area a { f, x0, w };
+    const bool wide = w >= W;
+    const int percent = juce::jlimit (0, 100, (int) s.percent);
+    auto progress = [&] (Rgb c, Rgb rest) { a.box (0, 15, w, 1, rest); a.box (0, 15, juce::jmax (1, percent * w / 100), 1, c); };
+    auto number = [&] (int x, Rgb c)
+    {
+        const auto d = juce::String (percent);
+        x += a.value (x, 0, d, c, 2);
+        if (percent < 100)
+        {
+            for (int i = 0; i < 5; ++i) a.dot (x + 6 - i, 9 + i, c);
+            a.box (x + 2, 8, 2, 2, c);
+            a.box (x + 5, 12, 2, 2, c);
+        }
+    };
+    const int numberWidth = a.value (0, 0, juce::String (percent), white, 2, false) + (percent < 100 ? 7 : 0);
+
+    // Half an hour after the end the news is old: the printer is simply ready.
+    switch (s.state == PrintData::finished && s.age > 1800 ? PrintData::idle : s.state)
+    {
+        case PrintData::offline: word (a, s.nameText, grey, clock); if (std::fmod (clock, 2.0) < 1) a.box (w / 2 - 1, 15, 2, 1, grey); break;
+        case PrintData::idle:
+            if (std::fmod (s.age, 8.0) < 5) word (a, s.readyText, green, clock); else heats (a, s);
+            a.box ((int) std::fmod (clock * 6, (double) w), 15, 2, 1, green);
+            break;
+        case PrintData::preparing:
+        {
+            if (std::fmod (s.age, 7.0) < 3) word (a, s.prepareText, sunny, clock); else heats (a, s);
+            const int way = w - 8, at = (int) std::fmod (clock * 16, 2.0 * way);
+            a.box (at < way ? at : 2 * way - at, 15, 8, 1, hot);
+            break;
+        }
+        case PrintData::printing:
+        {
+            const bool known = s.left > 0 || percent >= 95;
+            const double first = wide ? 14 : 7, second = wide || ! known ? 0 : 5, warm = 4, name = s.project.isEmpty() ? 0 : walkTime (a, s.project);
+            double t = std::fmod (s.age, first + second + warm + name);
+            progress (green, { 0, 55, 25 });
+            if (t < first)
+            {
+                if (! wide || ! known) number ((w - numberWidth) / 2, white);
+                else { number (1, white); a.valueRight (4, leftText (s.left), cyan, 1); }
+            }
+            else if ((t -= first) < second) { const auto l = leftText (s.left); a.value ((w - a.value (0, 0, l, cyan, 1, false)) / 2, 4, l, cyan, 1); }
+            else if ((t -= second) < warm)  heats (a, s);
+            else                            walkBy (a, s.project, sunny, t - warm);
+            break;
+        }
+        case PrintData::paused:
+            if (std::fmod (s.age, 7.0) < 4) word (a, s.pausedText, yellow, clock); else number ((w - numberWidth) / 2, yellow);
+            if (std::fmod (clock, 1.0) < 0.6) progress (yellow, {});
+            break;
+        case PrintData::finished:
+        {
+            word (a, s.doneText, cyan, clock);
+            const Rgb party[] { cyan, white, green, sunny };
+            for (int i = 0; i < w / 4; ++i) a.dot ((i * 4 + (int) (clock * 8)) % w, 15, party[i % 4]);
+            const int room = (w - a.big (0, 0, s.doneText, cyan, true, false)) / 2 - 2;
+            for (int i = 0; i < 8 && room > 3; ++i)        // confetti beside the word
+                a.dot (i % 2 ? (i * 5) % room : w - 1 - (i * 5) % room, (int) std::fmod (clock * (4 + i % 3) + i * 5, 14.0), party[i % 4]);
+            break;
+        }
+        case PrintData::stopped: word (a, s.stoppedText, hot, clock); progress (hot, {}); break;
+        case PrintData::failed:
+            word (a, s.errorText, red, clock);
+            if (std::fmod (clock, 1.0) < 0.6) a.box (0, 15, w, 1, red);
+            break;
+    }
+}
+
 void drawSign (Frame& f, int x0, int w, int sign)
 {
     Area a { f, x0, w };

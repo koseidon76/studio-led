@@ -149,7 +149,7 @@ static const std::vector<std::pair<const char*, std::vector<ViewName>>> viewMenu
     { "Mix",    { { View::balance, "Balance" }, { View::numbers, "Levels" }, { View::lufs, "LUFS" }, { View::meter, "Meter L/R" }, { View::spectrum, "Spectrum" },
                   { View::stereo, "Stereo" }, { View::mono, "Correlator" }, { View::vu, "VU Meter" },
                   { View::amber, "Vintage Amber" }, { View::ice, "Vintage Ice" } } },
-    { "Studio", { { View::onAir, "On Air" }, { View::clock, "Clock" }, { View::timer, "Timer" }, { View::countdown, "Countdown" }, { View::weather, "Weather" } } },
+    { "Studio", { { View::onAir, "On Air" }, { View::clock, "Clock" }, { View::timer, "Timer" }, { View::countdown, "Countdown" }, { View::weather, "Weather" }, { View::printer, "Printer" } } },
     { "AI",     { { View::aiStatus, "AI Status" }, { View::aiChat, "AI Chat" }, { View::aiCache, "AI Cache" }, { View::aiUsage, "AI Usage" } } },
     { "Fun",    { { View::dancers, "Dancers" }, { View::crowd, "Crowd" }, { View::metal, "Metal" }, { View::dj, "DJ" }, { View::console, "Console" }, { View::lights, "Stage lights" },
                   { View::animation, "Animation" }, { View::text, "Text" }, { View::hologram, "Hologram" } } } };
@@ -237,6 +237,11 @@ Editor::Editor (Processor& owner) : juce::AudioProcessorEditor (owner), p (owner
     source.setColour (juce::HyperlinkButton::textColourId, accent);
     addChildComponent (source);
 
+    setup (printerIp, "Anycubic Kobra, IP address", 60);
+    printerIp.body.setText (p.printerAddress(), false);
+    printerIp.body.onReturnKey = [this] { printerGo.body.triggerClick(); };
+    setup (printerGo, "", "Show printer", [this] { p.setPrinter (printerIp.body.getText()); printerIp.body.setText (p.printerAddress(), false); });
+
     setup (text, "Text", 200);
     text.body.setText (p.text(), false);
     text.body.onTextChange = [this] { p.setText (text.body.getText()); };
@@ -260,6 +265,10 @@ Editor::Editor (Processor& owner) : juce::AudioProcessorEditor (owner), p (owner
     setup (aiOn, "Claude and other AI", "AI control", [this] { p.allowAi (aiOn.body.getToggleState()); });
     aiOn.body.setClickingTogglesState (true);
     aiOn.body.setToggleState (p.aiAllowed(), juce::dontSendNotification);
+
+    setup (stay, "Closing the window", "Keep running", [this] { p.setStaysOpen (stay.body.getToggleState()); });
+    stay.body.setClickingTogglesState (true);
+    stay.body.setToggleState (p.staysOpen(), juce::dontSendNotification);
 
     setup (aiAlert, "Over the other views", "AI alerts", [this] { p.setAiAlerts (aiAlert.body.getToggleState()); });
     aiAlert.body.setClickingTogglesState (true);
@@ -408,7 +417,8 @@ void Editor::refreshViews()
         {
             c->body.addSectionHeading (tr (group));
             for (auto& v : views)
-                if (const int i = (int) v.view; i == mine || ! two || (i != other && v.view != View::hologram)) c->body.addItem (tr (v.name), i + 1);
+                if (const int i = (int) v.view; v.view == View::printer && i != mine && (! p.app || onMac)) continue;   // only the Windows app reads printers
+                else if (i == mine || ! two || (i != other && v.view != View::hologram)) c->body.addItem (tr (v.name), i + 1);
         }
         c->body.setSelectedId (mine + 1, juce::dontSendNotification);
     }
@@ -464,6 +474,8 @@ void Editor::refreshStatus()
     juce::String h = complaint;
     if (h.isEmpty() && ! p.hearsAudio() && (isMix ((View) choiceOf ("viewA")) || bar == Bar::listening))
         h = tr (p.app ? (onMac ? "On a Mac, music needs the plugin." : "No sound from the PC. Play something.") : "No sound here. Press play in your DAW.");
+    if (h.isEmpty() && bar == Bar::controls && shows (View::printer))
+        h = tr (p.app && ! onMac ? "For Anycubic Kobra X, LAN mode on. Kobra S1: not tried yet" : "Printers need the Windows app");
     hint.setText (h, juce::dontSendNotification);
     source.setVisible (h.isEmpty() && bar == Bar::controls && shows (View::weather));
 
@@ -472,6 +484,12 @@ void Editor::refreshStatus()
     const auto place = p.weather.place();
     cityGo.title.setText (w == S::noCity ? tr ("Type your city") : w == S::notFound ? tr ("City not found") : w == S::offline ? tr ("No internet")
                           : place.isNotEmpty() ? place : tr ("Loading..."), juce::dontSendNotification);
+
+    using P = PrinterService::Status;
+    const auto print = p.printer.status();
+    printerGo.title.setText (print == P::ready ? tr ("Connected, %1 s ago").replace ("%1", juce::String (p.printer.secondsOld()))
+                             : tr (print == P::noAddress ? "Type its address" : print == P::notFound ? "Printer not found" : print == P::lanOff ? "LAN mode is off"
+                                   : print == P::refused ? "The printer refuses" : print == P::lost ? "Reconnecting..." : "Connecting..."), juce::dontSendNotification);
 }
 
 void Editor::refreshBar()
@@ -565,6 +583,7 @@ std::vector<Editor::Row> Editor::wantedRows()
     if (shows (View::timer))     want ({ item (timerGo), item (timerReset) });
     if (shows (View::countdown)) want ({ item (countText), item (countGo), item (countReset) });
     if (shows (View::weather))   want ({ item (city), item (cityGo), item (forecast) });
+    if (shows (View::printer) && p.app && ! onMac) want ({ item (printerIp), item (printerGo) });
     if (shows (View::text))      want ({ item (text), item (textColour), item (textMove), item (textSpeed) });
     if (! gear.getToggleState() && any (isAi)) want ({ item (claudeLink), item (codexLink), item (aiAlert), item (aiName) });
     if (shows (View::hologram))  want ({ item (turned) });
@@ -591,6 +610,7 @@ std::vector<Editor::Row> Editor::wantedRows()
         r.push_back (item (dark));
         r.push_back (item (language));
         if (p.panel.isEnabled()) { r.push_back (item (forget)); r.push_back (item (disconnect)); }
+        if (p.app && ! onMac) r.push_back (item (stay));
         r.push_back (item (aiOn));
         for (auto i : { item (aiAlert), item (claudeLink), item (codexLink), item (aiName) }) r.push_back (i);
         r.push_back (item (coffee));

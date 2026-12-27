@@ -18,6 +18,12 @@ Look up from the screen and know if **Claude Code** is working, needs you, or ha
 
 No tokens are used, and your questions and answers are never sent. [Full guide to the AI views](#see-what-your-ai-is-doing)
 
+## New: see how your 3D print is going
+
+![A print being prepared, printing, paused and done](printer.gif)
+
+Percent, time left, temperatures and the name of the project, from an **Anycubic Kobra X** on your home network. The app stays near the clock of Windows, so the panel keeps working with the window closed. [How to set it up](#see-your-3d-printer)
+
 ## See your mix
 
 Balance, stereo, loudness, spectrum and a dancing crowd, from your DAW or from anything playing on your PC.
@@ -34,6 +40,7 @@ The plugin and the app talk to the panel over Bluetooth by themselves. No Python
 - **Views:** [All the views](#views) · [Balance](#reading-balance) · [Levels and LUFS](#reading-levels-and-lufs) · [Stereo](#reading-stereo) · [Correlator](#reading-the-correlator) · [VU Meter](#reading-the-vu-meter)
 - **More:** [Learn your own target](#learn-your-own-target) · [Presets](#presets) · [Care for the LEDs](#care-for-the-leds)
 - **AI:** [See what your AI is doing](#see-what-your-ai-is-doing) · [Let an AI control the panel](#use-it-with-an-ai)
+- **3D printer:** [Set it up](#see-your-3d-printer) · [Compatible printers](#compatible-printers)
 
 ## Views
 
@@ -54,6 +61,7 @@ The plugin and the app talk to the panel over Bluetooth by themselves. No Python
 | **Timer** | How long you have been working |
 | **Countdown** | Minutes, or until a time like 21:30. It flashes at the end |
 | **Weather** | Now, the next six hours or six days, animated |
+| **Printer** | How a 3D print is going. Windows app only |
 | **Dancers** | Five people dancing on the beat |
 | **Crowd** | A crowd with its fists in the air |
 | **Metal** | Long hair, heads going up and down |
@@ -173,6 +181,38 @@ AI Usage is the same for all chats: the limits belong to your account.
 
 Only the state, the name of the folder and a few numbers reach Studio LED, and they never leave your computer. The last ones are kept in `~/.claude`, in two small files that **Disconnect** deletes. Your questions and the answers are not sent, and no tokens are used.
 
+## See your 3D printer
+
+In the **Windows app**, not in the plugin and not on the Mac yet.
+
+1. On the printer, turn on **LAN mode** in the network settings, and only while it is not printing. In LAN mode the printer leaves the Anycubic cloud, so the phone app no longer reaches it until you turn LAN mode off again.
+2. The PC and the printer must be on the same home network. Read the IP address of the printer on its screen.
+3. In Studio LED choose the **Printer** view, type the address and press **Show printer**.
+
+| The panel shows | When |
+| --- | --- |
+| Percent and time left, then the temperatures, then the project name passing by | Printing, with a green bar below |
+| **PREPARING** and the temperatures | Heating and levelling |
+| **PAUSED** in yellow, **STOPPED** in orange, **ERROR** in red | It needs a look |
+| **DONE** in light blue | The print is finished |
+| **READY** | Nothing to print |
+| **PRINTER** in grey | Not connected: the window says why |
+
+Studio LED only **reads**: it cannot start, pause or change a print. It asks the printer directly, every ten seconds and only while the view is on the panel. Nothing goes to the internet. The address stays in the settings of your PC, never in a project or a preset.
+
+If the panel stops finding the printer after some days, the router gave it another address. Type the new one, or reserve a fixed address for the printer in the router.
+
+### Compatible printers
+
+| Printer | State |
+| --- | --- |
+| **Anycubic Kobra X** | Tried by us with the printer at rest. A whole print has not been followed yet |
+| **Anycubic Kobra S1** | Should work: another project confirms the same connection. Not tried by us |
+| Anycubic Kobra 2 Pro, 2 Plus, 2 Max, 3, 3 Max, 4, S1 Max | May work: they seem to use the same connection. Not tried |
+| Bambu Lab, Prusa, Creality, Klipper and other brands | Not yet |
+
+Do you have one of these? [Tell us how it goes](https://github.com/koseidon76/studio-led/issues), also when it works. Leave addresses and serial numbers out of it.
+
 ## Care for the LEDs
 
 Studio LED limits the total light, dims a picture that has not changed for ten minutes and turns the music views off after half an hour of silence. They come back with the sound. The whole panel never flashes more than three times a second. An AI cannot go above your brightness.
@@ -214,6 +254,7 @@ xattr -d com.apple.quarantine ~/Documents/"STUDIO LED"/StudioLEDMcp
 What is different from Windows:
 
 - The app does not hear Spotify or other programs yet. For the music views, use the plugin in your DAW. Clock, weather, text and signs work in the app.
+- The Printer view and the icon near the clock are not there yet.
 - **No Bluetooth in this DAW** means that the DAW does not declare Bluetooth to macOS, so a plugin cannot use it there. Please report which DAW it is.
 - The AI bridge is called **StudioLEDMcp**, without `.exe`.
 
@@ -225,11 +266,13 @@ What is different from Windows:
 
 Then turn the panel on, close its phone app and press **Connect**. The first time, confirm that the panel it found is yours. From then on Studio LED connects only to that one, never to a neighbour's.
 
+**Closing the window of the Windows app does not stop it.** It stays near the clock: click the icon to open it, right click and **Quit** to stop it. Windows may hide new icons behind the small arrow: drag it out to keep it in sight. If you prefer the old way, turn off **Keep running** in the settings.
+
 ## Weather
 
 Choose the **Weather** view, type your city and press **Show weather**. If the name exists in several countries, add the country: `Milano, Italia`.
 
-Studio LED goes online only for this, only after you type a city and only while the view is on. It sends the city and its position to [Open-Meteo.com](https://open-meteo.com/), nothing else. The city stays in the settings of your PC, never in a project. Temperatures are in °C.
+Studio LED uses the internet only for this, only after you type a city and only while the view is on. It sends the city and its position to [Open-Meteo.com](https://open-meteo.com/), nothing else. The city stays in the settings of your PC, never in a project. Temperatures are in °C.
 
 ## Languages
 
@@ -258,6 +301,7 @@ English, Italian, Spanish, French and German, under **Language** in the settings
 - `Source/Scenes.cpp`: dancers, crowd, metal, DJ, lights, console, text and hologram
 - `Source/Learn.cpp`: targets from your own tracks
 - `Source/Weather.cpp`: forecasts
+- `Source/Printer.cpp`, `Source/KobraLink.cpp`: what the 3D printer is doing
 - `Source/Presets.cpp`: presets and animations
 - `Source/Remote.cpp`, `Source/AiLink.cpp`, `Tools/McpBridge.cpp`: control by an AI
 - `Source/AiState.cpp`, `Source/AiViews.cpp`, `Source/ClaudeSetup.cpp`, `Tools/ClaudeNews.h`: what your AI is doing
@@ -278,6 +322,8 @@ Free and source available, not for sale. You can use, change and share Studio LE
 ## Credits
 
 Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rounded and drawn as symbols. Its free service is for non-commercial use.
+
+Thanks to [kobra-x-mcp](https://github.com/fralapo/kobra-x-mcp) and [ha-anycubic-kobra-x-lan](https://github.com/grunna/ha-anycubic-kobra-x-lan), both MIT, for documenting how Anycubic printers talk in LAN mode. Independent project, not made or endorsed by Anycubic.
 
 Thanks to [WowkDigital](https://github.com/WowkDigital/ACT1033_LED/blob/647399e98f747b4888d54ee2879634de99049818/docs/PROTOCOL.md) and [Pupariaa](https://github.com/Pupariaa/Bk-Light-AppBypass) for documenting this family of panels. Independent project, not endorsed by the manufacturer.
 

@@ -98,8 +98,8 @@ private:
     juce::TextButton connect, preset;
     Choice viewA, viewB, genre, speed, textColour, textMove, lufs, forecast, sign, vuRef, tint, motion, language, found;
     Knob bright, gain, textSpeed;
-    Push split, learn, turned, resetNumbers, timerGo, timerReset, countGo, countReset, clip, airAuto, dark, forget, disconnect, cityGo, coffee, aiOn, aiAlert, claudeLink, codexLink, ok, add, cancel;
-    Field text, countText, name, city, presetName, aiName;
+    Push split, learn, turned, resetNumbers, timerGo, timerReset, countGo, countReset, clip, airAuto, dark, forget, disconnect, cityGo, coffee, aiOn, printerGo, stay, aiAlert, claudeLink, codexLink, ok, add, cancel;
+    Field text, countText, name, city, printerIp, presetName, aiName;
     juce::HyperlinkButton source { "Open-Meteo.com", juce::URL ("https://open-meteo.com/") };   // their licence asks for it
     Cell<juce::Label> note, phaseAll, phaseLow, peaks;
     std::vector<Row> rows;

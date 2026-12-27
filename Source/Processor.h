@@ -93,6 +93,12 @@ public:
     WeatherService weather;
     void setCity (const juce::String&);                    // kept on this PC, never in the project
     juce::String city() const { return ownSettings->getValue ("city"); }
+    PrinterService printer;                                // app only, never Mac
+    void setPrinter (const juce::String& address);         // kept on this PC, never in a project, a preset or an answer to an AI
+    juce::String printerAddress() const { return ownSettings->getValue ("printer"); }
+    bool staysOpen() const { return ownSettings->getBoolValue ("tray", true); }   // closing the window leaves the app near the clock
+    void setStaysOpen (bool on) { keep ("tray", on); }
+    bool firstHide();                                      // true only once: time to explain
     void chooseLanguage (int index);                       // for every Studio LED on this PC
     void resetNumbers() { wantReset = true; }
     std::uint64_t chosenPanel() const { return panelChoice; }
@@ -157,6 +163,7 @@ private:
     AiBoard board;                                         // under showLock, like the name
     juce::String ownAiName;
     AiShow aiShow() const;
+    PrintShow printShow() const;
     void keep (const char* key, const juce::var&);         // writes one of the settings of this PC
 
     StereoFifo sound;

@@ -431,6 +431,13 @@ static void sceneTests()
                 show.ai.chat = i;
                 show.ai.cacheLeft = 36.0 * (100 - i);
                 show.ai.fiveHours = show.ai.sevenDays = { i, false, "21:30" };
+                show.printer.state = (PrintData::State) (i / 10 % 8);
+                show.printer.age = i * 0.3;
+                show.printer.project = "VASE";
+                show.printer.percent = i;
+                show.printer.left = 700 - i * 7;
+                show.printer.nozzle = 220;
+                show.printer.bed = 60;
                 r.draw (f, left, 32, (View) v, a, genres()[0], 0, 0.05, show);
                 for (int y = 0; y < H; ++y) for (int x = 0; x < W; ++x)
                     if ((x < left || x >= left + 32) && ! (f.get (x, y) == Rgb {})) inside = false;
@@ -441,6 +448,46 @@ static void sceneTests()
         }
     check (inside, "Scenes stay in their half");
     check (alive && moves, "Scenes are drawn and move");
+}
+
+static void printerTests()
+{
+    std::cout << "Printer" << std::endl;
+    using P = PrintData;
+    check (cleanProjectName ("/Flower_vase_2_plate(01)_PLA_0.2_2h33m.gcode") == "Flower vase 2" && cleanProjectName ("//dir/Vase.gcode.3mf") == "Vase", "Project name");
+    check (printPercent (42, 1, 9) == 42 && std::abs (printPercent (0.42, 1, 9) - 42) < 1e-9 && printPercent (0, 0, 9) == 0 && printPercent (1, 172, 173) == 100 && printPercent (1, 2, 173) == 1, "Percent in both scales");
+    const auto read = [] (const char* project, const char* last)
+    {
+        P d;
+        check (parseKobra (juce::JSON::parse (juce::String (R"({"type":"info","data":{"state":"free","temp":{"curr_nozzle_temp":219,"curr_hotbed_temp":60},"project":)") + project + ",\"last_project\":" + last + "}}"), d), "An answer is understood");
+        return d;
+    };
+    const auto d = read (R"({"filename":"/A_plate(01)_x.gcode","progress":37,"remain_time":95,"curr_layer":60,"total_layers":173,"state":"printing"})", "null");
+    check (d.state == P::printing && d.percent == 37 && d.left == 95 && d.nozzle == 219 && d.bed == 60 && d.project == "A", "Printing");
+    check (read (R"({"state":"nozzle_heating"})", "null").state == P::preparing && read (R"({"state":"paused"})", "null").state == P::paused && read (R"({"state":"failed"})", "null").state == P::failed, "Other states");
+    check (read ("null", R"({"state":"finished","progress":1,"curr_layer":172,"total_layers":173})").state == P::finished && read ("null", R"({"state":"printing"})").state == P::idle && read ("null", "null").state == P::idle, "An old job is not running");
+    P x;
+    check (! parseKobra (juce::JSON::parse (R"({"type":"fan","data":{}})"), x) && ! parseKobra ({}, x), "Other messages");
+    check (PrinterService::cleanAddress (" http://printer.local:80/x ") == "printer.local" && PrinterService::cleanAddress ("a\r\nHost: b") == "aHost", "Only an address goes out");
+    PrinterService s;
+    s.setWanted (true);
+    check (s.status() == PrinterService::Status::noAddress && s.latest().state == P::offline, "No address, no questions");
+}
+
+// Reads a real printer for half a minute: --printer <address>
+static int printerLive (const juce::String& address)
+{
+    PrinterService s;
+    s.setAddress (address);
+    for (int i = 0; i < 30; ++i)
+    {
+        s.setWanted (true);
+        juce::Thread::sleep (1000);
+        if (i % 5 != 4) continue;
+        const auto p = s.latest();
+        std::cout << "status " << (int) s.status() << ", state " << (int) p.state << ", " << p.percent << "%, left " << p.left << ", nozzle " << p.nozzle << ", bed " << p.bed << ", " << s.secondsOld() << " s old" << std::endl;
+    }
+    return s.status() == PrinterService::Status::ready ? 0 : 1;
 }
 
 static void aiTests()
@@ -552,6 +599,7 @@ static void render (const juce::File& file)
     show.weather = sampleWeather (Sky::partly, 15);
     show.clock = 1.7;
     show.ai = { AiShow::working, 227, "CLAUDE", "STUDIO LED", 60, 1440, 3600, { 60, false, "21:30" }, { 36, false, "09:00" } };
+    static_cast<PrintData&> (show.printer) = { PrintData::printing, "VASE", 45, 80, 220, 60 };
     std::vector<Frame> frames;
     for (int v = 0; v < numViews; ++v)
     {
@@ -566,7 +614,7 @@ static void render (const juce::File& file)
         ViewRenderer().draw (f, W / 2, W / 2, y, a, g, 0, 0.03);
         frames.push_back (f);
     }
-    for (int v : { 10, 11, 12, 13, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27 })
+    for (int v : { 10, 11, 12, 13, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28 })
     {
         Frame f;
         auto half = show;
@@ -594,6 +642,18 @@ static void render (const juce::File& file)
             s.age = 2;
             drawAiStatus (f, 0, w, s, 1.7);
             if (w == 32) { s.turnText = "TOCCA A TE"; s.doneText = "FATTO"; s.errorText = "ERRORE"; s.limitText = "LIMITE"; s.compactText = "RIASSUMO"; s.pendingText = "IN ATTESA"; drawAiStatus (f, 32, 32, s, 1.7); }
+            frames.push_back (f);
+        }
+    for (auto [state, age, left] : { std::tuple { 0, 1.0, 0 }, { 1, 1.0, 0 }, { 1, 6.0, 0 }, { 2, 1.0, 0 }, { 2, 5.0, 0 }, { 3, 8.0, 754 }, { 3, 15.0, 80 }, { 3, 20.0, 80 }, { 4, 1.0, 0 }, { 4, 5.0, 0 }, { 5, 1.0, 0 }, { 6, 1.0, 0 }, { 7, 1.0, 0 } })
+        for (int w : { 64, 32 })
+        {
+            Frame f;
+            auto s = show.printer;
+            s.state = (PrintData::State) state;
+            s.age = age;
+            s.left = left;
+            drawPrinter (f, 0, w, s, 1.7);
+            if (w == 32) { s.nameText = "STAMPANTE"; s.readyText = "PRONTA"; s.prepareText = "PREPARO"; s.pausedText = "IN PAUSA"; s.doneText = "FATTO"; s.stoppedText = "FERMATA"; s.errorText = "ERRORE"; s.percent = 100; drawPrinter (f, 32, 32, s, 1.7); }
             frames.push_back (f);
         }
     for (int n : { 1, 2, 12 })
@@ -709,6 +769,31 @@ static void demoAi (const juce::File& file)
     }
 }
 
+// The Printer view for the README: one whole print, made up.
+static void demoPrinter (const juce::File& file)
+{
+    file.deleteFile();
+    juce::FileOutputStream out (file);
+    for (int i = 0; i < 230; ++i)
+    {
+        const double t = i / 10.0;
+        PrintShow s;
+        s.project = "VASE";
+        s.nozzle = 220;
+        s.bed = 60;
+        s.percent = 45;
+        s.left = 80;
+        if (t < 3)         { s.state = PrintData::preparing; s.age = t; }
+        else if (t < 7)    { s.state = PrintData::printing; s.age = t - 3; }
+        else if (t < 16.2) { s.state = PrintData::printing; s.age = 14 + t - 7; }
+        else if (t < 19)   { s.state = PrintData::paused; s.age = t - 16.2; }
+        else               { s.state = PrintData::finished; s.age = t - 19; }
+        Frame f;
+        drawPrinter (f, 0, W, s, t);
+        out.write (f.px.data(), sizeof (f.px));
+    }
+}
+
 // Needs a real panel: draws a moving bar for a few seconds.
 static void panel (int seconds)
 {
@@ -749,7 +834,9 @@ int main (int argc, char** argv)
         std::cout << (int) s.status() << " " << s.place() << " " << w.temperature << " sky " << (int) w.sky << " next " << w.hours[0].label << "h " << w.hours[0].temperature << std::endl;
         return w.known ? 0 : 1;
     }
+    if (mode == "--printer" && argc > 2) return printerLive (argv[2]);
     if (mode == "--demo" && argc > 2) { demo (file()); return 0; }
+    if (mode == "--demo-printer" && argc > 2) { demoPrinter (file()); return 0; }
     if (mode == "--demo-ai" && argc > 2) { demoAi (file()); return 0; }
     if (mode == "--beat" && argc > 2)                      // follows a real track, one line every ten seconds
     {
@@ -792,6 +879,7 @@ int main (int argc, char** argv)
     weatherTests();
     sceneTests();
     aiTests();
+    printerTests();
     std::cout << (failures ? "FAILED\n" : "ALL OK\n");
     return failures;
 }

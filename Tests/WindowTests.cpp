@@ -79,7 +79,7 @@ int windowTests (const juce::File& folder)
                 }
             };
 
-            for (int v = 0; v < numViews; ++v) { set ("viewA", v); inspect (v == (int) View::stereo ? "*stereo" : v == (int) View::vu ? "*vu" : v == (int) View::console ? "*console" : "view " + juce::String (v)); }
+            for (int v = 0; v < numViews; ++v) { set ("viewA", v); inspect (v == (int) View::stereo ? "*stereo" : v == (int) View::vu ? "*vu" : v == (int) View::console ? "*console" : v == (int) View::printer ? "*printer" : "view " + juce::String (v)); }
             if (gear) gear->setToggleState (true, juce::dontSendNotification); else complain ("no gear");
             set ("viewA", (int) View::balance);
             inspect ("*settings");
@@ -97,6 +97,9 @@ int windowTests (const juce::File& folder)
             e.open (Bar::controls);
             for (auto* t : { "Could not write the file", "This is not a Studio LED preset" }) if (widthOf (juce::FontOptions (16.0f), tr (t)) > 452) complain (languageCode() + t);
             if (! app) continue;
+            for (auto* t : { "For Anycubic Kobra X, LAN mode on. Kobra S1: not tried yet", "Printers need the Windows app" }) if (widthOf (juce::FontOptions (16.0f), tr (t)) > 452) complain (languageCode() + t);
+            for (auto* t : { "Connected, %1 s ago", "Type its address", "Printer not found", "LAN mode is off", "The printer refuses", "Reconnecting...", "Connecting..." }) if (widthOf (juce::FontOptions (16.0f), tr (t).replace ("%1", "45")) * 0.8f > 176) complain (languageCode() + t);
+            for (auto* t : { "Open Studio LED", "Quit", "Still running here. Right click to quit." }) if (lang > 0 && tr (t) == t) complain (languageCode() + t);
 
             set ("viewA", (int) View::balance);
             p.learnByListening();

@@ -284,6 +284,7 @@ void ViewRenderer::draw (Frame& f, int x0, int w, View v, const Analyzer& a, con
         case View::aiChat:    drawAiChat (f, x0, w, show.ai); break;
         case View::aiCache:   drawAiCache (f, x0, w, show.ai, show.clock); break;
         case View::aiUsage:   drawAiUsage (f, x0, w, show.ai); break;
+        case View::printer:   drawPrinter (f, x0, w, show.printer, show.clock); break;
         case View::spectrum:
         case View::amber:
         case View::ice:     drawBars (f, x0, w, v, a, gain, dt); break;

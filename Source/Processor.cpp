@@ -12,7 +12,7 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout (bool isApp)
     AudioProcessorValueTreeState::ParameterLayout p;
     const StringArray views { "Balance", "Meter L/R", "Spectrum", "Vintage Amber", "Vintage Ice", "Dancers", "Crowd", "Metal", "Text", "Hologram",
                               "Levels", "On Air", "Clock", "Timer", "Countdown", "Stereo", "Correlator", "VU Meter", "Stage lights", "DJ", "LUFS", "Weather", "Console", "Animation",
-                              "AI Status", "AI Chat", "AI Cache", "AI Usage" };
+                              "AI Status", "AI Chat", "AI Cache", "AI Usage", "Printer" };
     auto choice = [&] (const char* id, const char* name, const StringArray& items, int def)
     { p.add (std::make_unique<AudioParameterChoice> (ParameterID (id, 1), name, items, def)); };
     auto toggle = [&] (const char* id, const char* name, bool on = false)
@@ -64,6 +64,7 @@ Processor::Processor (bool isApp)
     ownSettings = std::make_unique<juce::PropertiesFile> (ownFolder().getChildFile ("Studio LED.settings"), o);
     setLanguage (ownSettings->getValue ("language"));
     weather.setCity (city(), languageCode());
+    if (app && ! onMac) printer.setAddress (printerAddress());
     alerts = ownSettings->getBoolValue ("aiAlerts", false);
     for (auto& f : { lastNews::chatFile (lastNews::folder()), lastNews::limitsFile (lastNews::folder()) })
         if (const auto last = lastNews::read (f); last.isObject())     // as if heard back then, so that it gets old as usual
@@ -159,6 +160,33 @@ void Processor::setCity (const juce::String& name)
     ownSettings->setValue ("city", name.trim());
     ownSettings->saveIfNeeded();
     weather.setCity (name, languageCode());
+}
+
+void Processor::setPrinter (const juce::String& address)
+{
+    keep ("printer", PrinterService::cleanAddress (address));
+    if (app && ! onMac) printer.setAddress (address);
+}
+
+bool Processor::firstHide()
+{
+    if (ownSettings->getBoolValue ("trayTold", false)) return false;
+    keep ("trayTold", true);
+    return true;
+}
+
+PrintShow Processor::printShow() const
+{
+    auto s = printer.latest();
+    s.project = AiBoard::forPanel (s.project);
+    s.nameText = tr ("PRINTER");
+    s.readyText = tr ("READY");
+    s.prepareText = tr ("PREPARING");
+    s.pausedText = tr ("PAUSED");
+    s.doneText = tr ("DONE");
+    s.stoppedText = tr ("STOPPED");
+    s.errorText = tr ("ERROR");
+    return s;
 }
 
 juce::String Processor::correlationText (int band) const
@@ -299,9 +327,13 @@ void Processor::run()
                      juce::StringArray::fromTokens (tr ("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC"), false)[t.getMonth()] };
         const double references[] { -18, -16, -14, -12, -10, -8, -6, -4 }, motions[] { 0.5, 1, 2 };
         show.stereo = &field;
-        const bool seen = value ("dark") < 0.5f && ((View) (int) value ("viewA") == View::weather || (value ("split") > 0.5f && (View) (int) value ("viewB") == View::weather));
+        const auto onPanel = [this] (View v) { return value ("dark") < 0.5f && ((View) (int) value ("viewA") == v || (value ("split") > 0.5f && (View) (int) value ("viewB") == v)); };
+        const bool seen = onPanel (View::weather);
         weather.setWanted (seen);
         if (seen) show.weather = weather.latest();
+        const bool prints = onPanel (View::printer);
+        printer.setWanted (prints);
+        if (prints) show.printer = printShow();
         show.forecast = (int) value ("forecast");
         show.weekdays = weekdays;
         show.clock = now / 1000;

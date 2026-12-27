@@ -42,7 +42,7 @@ const std::vector<Tool>& tools()
         { "studio_led_describe", "describe", "How Studio LED and these tools work, and how to draw for real LEDs. Read this first.", props ({}) },
         { "studio_led_info", "info", "What is on the panel now and every setting with its possible values.", props ({}) },
         { "set", "set", "Change what the panel shows. Give only what should change; possible values are in studio_led_info.",
-          props ({ { "view", t ("string", "Balance, Levels, LUFS, Spectrum, Correlator, VU Meter, Clock, Weather, Crowd, Console, Text...") }, { "right_view", t ("string", "Second view on the right half; turns the split on") },
+          props ({ { "view", t ("string", "Balance, Levels, LUFS, Spectrum, Correlator, VU Meter, Clock, Weather, Printer (Windows app only), Crowd, Console, Text...") }, { "right_view", t ("string", "Second view on the right half; turns the split on") },
                    { "split", t ("boolean", "false = one view") }, { "colours", t ("string", "Original or one colour, for spectrums and scenes") }, { "motion_speed", t ("string", "Half, Normal, Double, for scenes") },
                    { "brightness", t ("integer", "Percent, never above the user's own") }, { "text", t ("string", "Words for the Text view") }, { "text_colour", t ("string", "Rainbow, White, Red...") },
                    { "text_motion", t ("string", "Scroll or Still") }, { "text_speed", t ("integer", "1 to 10") }, { "target", t ("string", "Balance target, like Techno") }, { "balance_speed", t ("string", "Fast, Medium, Slow") },
