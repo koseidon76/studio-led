@@ -817,12 +817,15 @@ static void panel (int seconds)
 int windowTests (const juce::File& folder);
 
 int remoteTests (const juce::File& folder);
+int trayTests (const juce::File&);
+
 int main (int argc, char** argv)
 {
     const juce::String mode (argc > 1 ? argv[1] : "");
     const auto file = [&] { return juce::File::getCurrentWorkingDirectory().getChildFile (juce::String::fromUTF8 (argv[2])); };
     if (mode == "--render" && argc > 2) { render (file()); return 0; }
     if (mode == "--window" && argc > 2) { juce::ScopedJuceInitialiser_GUI gui; return windowTests (file()); }
+    if (mode == "--tray" && argc > 2) { juce::ScopedJuceInitialiser_GUI gui; return trayTests (file()); }
     if (mode == "--remote" && argc > 2) { juce::ScopedJuceInitialiser_GUI gui; return remoteTests (file()); }
     if (mode == "--weather" && argc > 2)                   // asks the real service, to see that it still answers the same way
     {

@@ -22,7 +22,7 @@ No tokens are used, and your questions and answers are never sent. [Full guide t
 
 ![A print being prepared, printing, paused and done](printer.gif)
 
-Percent, time left, temperatures and the name of the project, from an **Anycubic Kobra X** on your home network. The app stays near the clock of Windows, so the panel keeps working with the window closed. [How to set it up](#see-your-3d-printer)
+Percent, time left, temperatures and the name of the project, from an **Anycubic Kobra X** on your home network. **The printer must be in LAN mode.** The app stays near the clock of Windows, so the panel keeps working with the window closed. [How to set it up](#see-your-3d-printer)
 
 ## See your mix
 
@@ -34,9 +34,11 @@ The plugin and the app talk to the panel over Bluetooth by themselves. No Python
 
 **Free. The source code is here: you can change it and share it. You cannot sell it.** See [License](#license).
 
+Studio LED is a free project made for fun. You use it at your own risk: [good to know](#use-at-your-own-risk).
+
 ## Guide
 
-- **Start:** [What you need](#what-you-need) · [Install](#install) · [Mac beta](#mac-beta) · [Languages](#languages)
+- **Start:** [Use at your own risk](#use-at-your-own-risk) · [What you need](#what-you-need) · [Install](#install) · [Mac beta](#mac-beta) · [Languages](#languages)
 - **Views:** [All the views](#views) · [Balance](#reading-balance) · [Levels and LUFS](#reading-levels-and-lufs) · [Stereo](#reading-stereo) · [Correlator](#reading-the-correlator) · [VU Meter](#reading-the-vu-meter)
 - **More:** [Learn your own target](#learn-your-own-target) · [Presets](#presets) · [Care for the LEDs](#care-for-the-leds)
 - **AI:** [See what your AI is doing](#see-what-your-ai-is-doing) · [Let an AI control the panel](#use-it-with-an-ai)
@@ -185,7 +187,13 @@ Only the state, the name of the folder and a few numbers reach Studio LED, and t
 
 In the **Windows app**, not in the plugin and not on the Mac yet.
 
-1. On the printer, turn on **LAN mode** in the network settings, and only while it is not printing. In LAN mode the printer leaves the Anycubic cloud, so the phone app no longer reaches it until you turn LAN mode off again.
+**The printer must be in LAN mode, or Studio LED cannot read it.** Normally the printer talks to the Anycubic cloud on the internet. In LAN mode it talks directly to the devices in your home, and that is how Studio LED reads it.
+
+- **What you lose:** while LAN mode is on, the Anycubic phone app does not reach the printer.
+- **How to go back:** turn LAN mode off on the printer. The phone app works again, and the Printer view stops.
+- **When to change it:** only while the printer is not printing.
+
+1. On the screen of the printer, open the network settings and turn on **LAN mode**. Leave it on.
 2. The PC and the printer must be on the same home network. Read the IP address of the printer on its screen.
 3. In Studio LED choose the **Printer** view, type the address and press **Show printer**.
 
@@ -206,7 +214,7 @@ If the panel stops finding the printer after some days, the router gave it anoth
 
 | Printer | State |
 | --- | --- |
-| **Anycubic Kobra X** | Tried by us with the printer at rest. A whole print has not been followed yet |
+| **Anycubic Kobra X** | Tried by us during a real print: it works, with LAN mode on |
 | **Anycubic Kobra S1** | Should work: another project confirms the same connection. Not tried by us |
 | Anycubic Kobra 2 Pro, 2 Plus, 2 Max, 3, 3 Max, 4, S1 Max | May work: they seem to use the same connection. Not tried |
 | Bambu Lab, Prusa, Creality, Klipper and other brands | Not yet |
@@ -216,6 +224,14 @@ Do you have one of these? [Tell us how it goes](https://github.com/koseidon76/st
 ## Care for the LEDs
 
 Studio LED limits the total light, dims a picture that has not changed for ten minutes and turns the music views off after half an hour of silence. They come back with the sound. The whole panel never flashes more than three times a second. An AI cannot go above your brightness.
+
+## Use at your own risk
+
+Studio LED is a free hobby project, made for fun. It comes as is, without any warranty, and you choose to use it at your own risk.
+
+As far as the law allows, the author is not responsible for anything that comes from using it, or from not being able to use it. This includes the panel, the 3D printer, the PC, other devices and programs, projects, data, lost time or money, wrong readings, misuse, and versions changed by others.
+
+The numbers are a friendly help, not a professional measurement, and the Printer view does not replace checking your printer. Studio LED is not an official app of the makers of the panel or of the printer. The legal text is in the [license](LICENSE).
 
 ## What you need
 

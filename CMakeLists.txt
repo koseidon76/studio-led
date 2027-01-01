@@ -61,7 +61,7 @@ endif()
 target_link_libraries(StudioLEDMcp PRIVATE juce::juce_events PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
 juce_add_console_app(StudioLEDTests PRODUCT_NAME "StudioLEDTests")
-target_sources(StudioLEDTests PRIVATE ${SHARED} Tests/Tests.cpp Tests/WindowTests.cpp Tests/RemoteTests.cpp)
+target_sources(StudioLEDTests PRIVATE ${SHARED} Tests/Tests.cpp Tests/WindowTests.cpp Tests/RemoteTests.cpp Tests/TrayTests.cpp)
 target_compile_definitions(StudioLEDTests PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1)
 
 foreach(T StudioLED StudioLEDApp StudioLEDTests)

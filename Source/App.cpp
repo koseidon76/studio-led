@@ -1,5 +1,6 @@
 // The app: same engine and window as the plugin, listening to the PC audio.
 #include "Editor.h"
+#include "TrayIcon.h"
 #include <juce_gui_extra/juce_gui_extra.h>
 
 class Window : public juce::DocumentWindow
@@ -31,16 +32,7 @@ class Tray : public juce::SystemTrayIconComponent          // the icon near the 
 public:
     Tray (std::function<void()> openIt, std::function<void()> quitIt) : open (std::move (openIt)), quit (std::move (quitIt))
     {
-        juce::Image picture (juce::Image::ARGB, 32, 32, true);
-        juce::Graphics g (picture);
-        g.setColour (juce::Colour (0xff15191e));
-        g.fillRoundedRectangle (0, 0, 32, 32, 6);
-        const int height[] { 2, 4, 3 };
-        for (int x = 0; x < 3; ++x) for (int y = 0; y < height[x]; ++y)
-        {
-            g.setColour (juce::Colour (y == 3 ? 0xffff3b1f : y == 2 ? 0xffffbe00 : 0xff2fd48a));
-            g.fillEllipse (4.0f + (float) x * 8.5f, 24.0f - (float) y * 7.0f, 7, 6);
-        }
+        const auto picture = led::trayPicture();
         setIconImage (picture, picture);
         setIconTooltip ("Studio LED");
     }
